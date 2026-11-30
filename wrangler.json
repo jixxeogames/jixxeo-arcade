@@ -1,0 +1,17 @@
+{
+  "name": "wispy-unit-fa6c",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jixxeo-arcade-db",
+      "database_id": "33403779-5062-41b8-abb8-843838b328fa"
+    }
+  ]
+}
