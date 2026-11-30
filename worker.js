@@ -1,0 +1,182 @@
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const bad=(message,status=400)=>json({error:message},status);
+const validId=id=>/^[a-z0-9_-]{1,80}$/.test(id||"");
+const owner=(request,env)=>{
+  const email=request.headers.get("cf-access-authenticated-user-email")||"";
+  return !!env.OWNER_EMAIL && email.toLowerCase()===String(env.OWNER_EMAIL).toLowerCase();
+};
+async function listGames(env,all=false){
+  const result=await env.DB.prepare("SELECT id,name,category,description,emoji,theme,type,game,url,published,COALESCE(featured,0) AS featured,updated_at FROM games ORDER BY featured DESC,name").all();
+  return (result.results||[]).filter(game=>all||game.published);
+}
+async function getFiles(env,id){
+  const result=await env.DB.prepare("SELECT file_path,content,content_type FROM game_files WHERE game_id=? ORDER BY file_path").bind(id).all();
+  return result.results||[];
+}
+async function snapshot(env,id,label){
+  const game=await env.DB.prepare("SELECT * FROM games WHERE id=?").bind(id).first();
+  if(!game)return;
+  const files=await getFiles(env,id);
+  await env.DB.prepare("INSERT INTO game_versions(game_id,version_label,snapshot_json,files_json) VALUES(?,?,?,?)")
+    .bind(id,label||"Before update",JSON.stringify(game),JSON.stringify(files)).run();
+}
+async function saveGame(env,input){
+  if(!input||!validId(input.id)||!String(input.name||"").trim())return bad("Every game needs a valid ID and name.");
+  const old=await env.DB.prepare("SELECT * FROM games WHERE id=?").bind(input.id).first();
+  if(old)await snapshot(env,input.id,"Before update");
+  const uploaded=Array.isArray(input.files)?input.files:[];
+  if(uploaded.length>100)return bad("A game can contain at most 100 files.");
+  let primary="";
+  for(const file of uploaded){
+    const path=String(file.path||"").replace(/\\/g,"/").replace(/^\.\//,"");
+    if(!path||path.startsWith("/")||path.split("/").some(part=>part==="..")||path.length>180)return bad("Unsafe file path in upload.");
+    if(typeof file.content!=="string"||file.content.length>500000)return bad("Each text file must be under 500 KB.");
+    if(!primary&&(path.toLowerCase()==="index.html"||path.toLowerCase().endsWith("/index.html")))primary=path;
+  }
+  if(uploaded.length&&!primary)return bad("Uploaded files must include index.html.");
+  const type=uploaded.length?"external":(input.type||old?.type||"builtin");
+  const gameCode=String(input.game??old?.game??"");
+  let launchUrl=String(input.url??old?.url??"");
+  if(uploaded.length)launchUrl=`/api/play/${input.id}/${primary}`;
+  if(type==="external"&&!uploaded.length&&!/^https:\/\//i.test(launchUrl)&&!launchUrl.startsWith("/api/play/"))
+    return bad("External games need HTTPS or uploaded game files.");
+  if(uploaded.length){
+    await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id).run();
+    for(const file of uploaded){
+      const path=String(file.path).replace(/\\/g,"/").replace(/^\.\//,"");
+      const contentType=String(file.content_type||"text/plain; charset=utf-8").slice(0,100);
+      await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
+        .bind(input.id,path,file.content,contentType).run();
+    }
+  }
+  const category=String(input.category??old?.category??"").slice(0,60);
+  await env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+    ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,
+    emoji=excluded.emoji,theme=excluded.theme,type=excluded.type,game=excluded.game,url=excluded.url,
+    published=excluded.published,featured=excluded.featured,updated_at=CURRENT_TIMESTAMP`)
+    .bind(input.id,String(input.name).trim().slice(0,80),category,
+      String(input.description??old?.description??"").slice(0,500),
+      String(input.emoji??old?.emoji??"🎮").slice(0,12),
+      String(input.theme??old?.theme??"cyan").slice(0,30),type,gameCode,launchUrl,
+      input.published===false?0:1,input.featured?1:0).run();
+  return json({ok:true,id:input.id});
+}
+async function makeBackup(env,label){
+  const games=await listGames(env,true),files={};
+  for(const game of games)files[game.id]=await getFiles(env,game.id);
+  const categories=await env.DB.prepare("SELECT * FROM categories ORDER BY sort_order,name").all();
+  const payload={games,categories:categories.results||[],files};
+  await env.DB.prepare("INSERT INTO admin_backups(label,backup_json) VALUES(?,?)")
+    .bind(label||"Manual backup",JSON.stringify(payload)).run();
+  return payload;
+}
+async function playFile(request,env,path){
+  const match=path.match(/^\/api\/play\/([a-z0-9_-]+)\/(.+)$/);
+  if(!match)return bad("Not found",404);
+  const game=await env.DB.prepare("SELECT published FROM games WHERE id=?").bind(match[1]).first();
+  if(!game||!game.published)return bad("Game unavailable",404);
+  const filePath=decodeURIComponent(match[2]);
+  if(filePath.split("/").some(part=>part===".."))return bad("Bad path");
+  const file=await env.DB.prepare("SELECT content,content_type FROM game_files WHERE game_id=? AND file_path=?")
+    .bind(match[1],filePath).first();
+  if(!file)return bad("File not found",404);
+  return new Response(file.content,{headers:{
+    "content-type":file.content_type,"x-content-type-options":"nosniff","cache-control":"no-store",
+    "content-security-policy":"default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: https:; frame-ancestors 'self'"
+  }});
+}
+export default {async fetch(request,env){
+  const url=new URL(request.url),path=url.pathname;
+  try{
+    if(path.startsWith("/api/play/"))return await playFile(request,env,path);
+    if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
+    if(path==="/admin.html"&&!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
+    if(!path.startsWith("/api/admin/"))return env.ASSETS.fetch(request);
+    if(!owner(request,env))return bad("Owner access required.",403);
+
+    if(path==="/api/admin/games"&&request.method==="GET")return json(await listGames(env,true));
+    if(path==="/api/admin/games"&&request.method==="POST"){
+      const body=await request.json();
+      if(!Array.isArray(body.games)||body.games.length>100)return bad("Send a games array.");
+      for(const game of body.games){const result=await saveGame(env,game);if(result.status>=400)return result;}
+      return json({ok:true,count:body.games.length});
+    }
+    const gameDelete=path.match(/^\/api\/admin\/games\/([a-z0-9_-]+)$/);
+    if(gameDelete&&request.method==="DELETE"){
+      await env.DB.prepare("UPDATE games SET published=0,updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(gameDelete[1]).run();
+      return json({ok:true,hidden:true});
+    }
+    if(path==="/api/admin/categories"&&request.method==="GET"){
+      const result=await env.DB.prepare("SELECT * FROM categories ORDER BY sort_order,name").all();return json(result.results||[]);
+    }
+    if(path==="/api/admin/categories"&&request.method==="POST"){
+      const body=await request.json(),name=String(body.name||"").trim();
+      if(!name||name.length>60)return bad("Category name is required (60 characters maximum).");
+      const id=validId(body.id)?body.id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
+      await env.DB.prepare("INSERT INTO categories(id,name,sort_order) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,sort_order=excluded.sort_order")
+        .bind(id,name,Number(body.sort_order)||0).run();return json({ok:true,id});
+    }
+    const categoryDelete=path.match(/^\/api\/admin\/categories\/([a-z0-9_-]+)$/);
+    if(categoryDelete&&request.method==="DELETE"){
+      const category=await env.DB.prepare("SELECT name FROM categories WHERE id=?").bind(categoryDelete[1]).first();
+      if(category)await env.DB.prepare("UPDATE games SET category='Uncategorized' WHERE category=?").bind(category.name).run();
+      await env.DB.prepare("DELETE FROM categories WHERE id=?").bind(categoryDelete[1]).run();return json({ok:true});
+    }
+    const versions=path.match(/^\/api\/admin\/games\/([a-z0-9_-]+)\/versions$/);
+    if(versions&&request.method==="GET"){
+      const result=await env.DB.prepare("SELECT id,game_id,version_label,created_at FROM game_versions WHERE game_id=? ORDER BY id DESC LIMIT 50").bind(versions[1]).all();
+      return json(result.results||[]);
+    }
+    const restore=path.match(/^\/api\/admin\/versions\/([0-9]+)\/restore$/);
+    if(restore&&request.method==="POST"){
+      const version=await env.DB.prepare("SELECT * FROM game_versions WHERE id=?").bind(Number(restore[1])).first();
+      if(!version)return bad("Version not found.",404);
+      await snapshot(env,version.game_id,"Before restore");
+      const old=JSON.parse(version.snapshot_json),files=JSON.parse(version.files_json||"[]");
+      await env.DB.prepare(`UPDATE games SET name=?,category=?,description=?,emoji=?,theme=?,type=?,game=?,url=?,published=?,featured=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+        .bind(old.name,old.category,old.description,old.emoji,old.theme,old.type,old.game,old.url,old.published,old.featured||0,version.game_id).run();
+      await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(version.game_id).run();
+      for(const file of files)await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
+        .bind(version.game_id,file.file_path,file.content,file.content_type).run();
+      return json({ok:true});
+    }
+    if(path==="/api/admin/backup"&&request.method==="POST"){await makeBackup(env,"Manual backup");return json({ok:true});}
+    if(path==="/api/admin/backups"&&request.method==="GET"){
+      const result=await env.DB.prepare("SELECT id,label,created_at FROM admin_backups ORDER BY id DESC LIMIT 30").all();return json(result.results||[]);
+    }
+    if(path==="/api/admin/backup/export"&&request.method==="GET")return json(await makeBackup(env,"Export snapshot"));
+    if(path==="/api/admin/backup/restore"&&request.method==="POST"){
+      const backup=await request.json();
+      if(!Array.isArray(backup.games)||!backup.files||!Array.isArray(backup.categories))return bad("Invalid backup file.");
+      await makeBackup(env,"Before import restore");
+      const existing=await listGames(env,true);
+      for(const game of existing){
+        if(!backup.games.some(item=>item.id===game.id)){
+          await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(game.id).run();
+          await env.DB.prepare("DELETE FROM games WHERE id=?").bind(game.id).run();
+        }
+      }
+      for(const category of backup.categories){
+        await env.DB.prepare("INSERT INTO categories(id,name,sort_order) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,sort_order=excluded.sort_order")
+          .bind(category.id,category.name,category.sort_order||0).run();
+      }
+      for(const game of backup.games){
+        await env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+          ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,
+          emoji=excluded.emoji,theme=excluded.theme,type=excluded.type,game=excluded.game,url=excluded.url,
+          published=excluded.published,featured=excluded.featured,updated_at=CURRENT_TIMESTAMP`)
+          .bind(game.id,game.name,game.category||"",game.description||"",game.emoji||"🎮",game.theme||"cyan",game.type||"builtin",game.game||"",game.url||"",game.published?1:0,game.featured?1:0).run();
+        await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(game.id).run();
+        for(const file of (backup.files[game.id]||[]))await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
+          .bind(game.id,file.file_path,file.content,file.content_type).run();
+      }
+      for(const category of await env.DB.prepare("SELECT id FROM categories").all().then(x=>x.results||[])){
+        if(!backup.categories.some(item=>item.id===category.id))await env.DB.prepare("DELETE FROM categories WHERE id=?").bind(category.id).run();
+      }
+      return json({ok:true});
+    }
+    return bad("Not found.",404);
+  }catch(error){return bad("Server error: "+String(error.message||error).slice(0,180),500);}
+}};
