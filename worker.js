@@ -33,7 +33,7 @@ async function sessionValid(request,env){
     return data.exp>Date.now();
   }catch{return false;}
 }
-const owner=(request,env)=>sessionValid(request,env);
+const owner=(request,env)=>env.STAGING_PUBLIC_MODE==="true"||sessionValid(request,env);
 const cookie=(value,maxAge)=>`jixxeo_owner=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
 function sameOrigin(request){
   const origin=request.headers.get("Origin");
@@ -48,7 +48,7 @@ async function readJson(request,maxBytes=2_000_000){
   return JSON.parse(text||"{}");
 }
 async function authRoute(request,env,path){
-  if(path==="/api/auth/status"&&request.method==="GET")return json({authenticated:await sessionValid(request,env)});
+  if(path==="/api/auth/status"&&request.method==="GET")return json({authenticated:env.STAGING_PUBLIC_MODE==="true"||await sessionValid(request,env),staging:env.STAGING_PUBLIC_MODE==="true"});
   if(path==="/api/auth/login"&&request.method==="POST"){
     if(!sameOrigin(request))return bad("Request origin rejected.",403);
     if(!env.OWNER_PASSWORD||!env.SESSION_SECRET)return bad("Owner login is not configured yet.",503);
