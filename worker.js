@@ -249,5 +249,5 @@ export default {async fetch(request,env){
       return json({ok:true});
     }
     return bad("Not found.",404);
-  }catch(error){console.error("JIXXEO ARCADE request failed:",error);return bad("The server could not complete that request.",500);}
+  }catch(error){console.error("JIXXEO ARCADE request failed:",error);const detail=String(error?.message||"Unknown server error").slice(0,300);return bad(path.startsWith("/api/admin/")?("Save failed: "+detail):"The server could not complete that request.",500);}
 }};
