@@ -1,8 +1,7 @@
 -- JIXXEO ARCADE database upgrade
--- Apply once to the jixxeo-arcade-db D1 database before deploying the repaired Worker.
+-- The featured column was added separately during the Cloudflare D1 setup.
+-- Apply this migration once to create any remaining tables and seed categories.
 -- Existing games rows are preserved.
-
-ALTER TABLE games ADD COLUMN featured INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0, 1));
 
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
