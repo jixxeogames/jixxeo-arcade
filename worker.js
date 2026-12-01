@@ -1,10 +1,58 @@
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const bad=(message,status=400)=>json({error:message},status);
 const validId=id=>/^[a-z0-9_-]{1,80}$/.test(id||"");
-const owner=(request,env)=>{
-  const email=request.headers.get("cf-access-authenticated-user-email")||"";
-  return !!env.OWNER_EMAIL && email.toLowerCase()===String(env.OWNER_EMAIL).toLowerCase();
+const cookieValue=(request,name)=>{
+  const raw=request.headers.get("Cookie")||"";
+  for(const part of raw.split(";")){
+    const at=part.trim().indexOf("=");
+    if(at>0&&part.trim().slice(0,at)===name)return part.trim().slice(at+1);
+  }
+  return "";
 };
+const bytesToHex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("");
+const hexToBytes=hex=>{
+  if(!/^[a-f0-9]+$/i.test(hex)||hex.length%2)return new Uint8Array();
+  return new Uint8Array(hex.match(/.{2}/g).map(x=>parseInt(x,16)));
+};
+async function hmac(secret,message){
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return bytesToHex(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(message)));
+}
+async function sessionValid(request,env){
+  if(!env.SESSION_SECRET)return false;
+  const token=cookieValue(request,"jixxeo_owner");
+  const [payload,signature,...extra]=token.split(".");
+  if(!payload||!signature||extra.length)return false;
+  try{
+    const expected=await hmac(env.SESSION_SECRET,payload);
+    if(expected.length!==signature.length)return false;
+    const a=hexToBytes(expected),b=hexToBytes(signature);
+    let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
+    if(diff!==0)return false;
+    const data=JSON.parse(atob(payload.replace(/-/g,"+").replace(/_/g,"/")));
+    return data.exp>Date.now();
+  }catch{return false;}
+}
+const owner=(request,env)=>sessionValid(request,env);
+const cookie=(value,maxAge)=>`jixxeo_owner=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+async function authRoute(request,env,path){
+  if(path==="/api/auth/status"&&request.method==="GET")return json({authenticated:await sessionValid(request,env)});
+  if(path==="/api/auth/login"&&request.method==="POST"){
+    if(!env.OWNER_PASSWORD||!env.SESSION_SECRET)return bad("Owner login is not configured yet.",503);
+    const body=await request.json().catch(()=>({}));
+    const supplied=String(body.password||"");
+    const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",new TextEncoder().encode(supplied)),crypto.subtle.digest("SHA-256",new TextEncoder().encode(env.OWNER_PASSWORD))]);
+    const aa=new Uint8Array(a),bb=new Uint8Array(b);let diff=aa.length^bb.length;
+    for(let i=0;i<Math.max(aa.length,bb.length);i++)diff|=(aa[i]||0)^(bb[i]||0);
+    if(diff!==0)return bad("Incorrect password.",401);
+    const payload=btoa(JSON.stringify({exp:Date.now()+12*60*60*1000})).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+    const token=payload+"."+await hmac(env.SESSION_SECRET,payload);
+    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":cookie(token,43200)}});
+  }
+  if(path==="/api/auth/logout"&&request.method==="POST")
+    return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":cookie("",0)}});
+  return null;
+}
 async function listGames(env,all=false){
   const result=await env.DB.prepare("SELECT id,name,category,description,emoji,theme,type,game,url,published,COALESCE(featured,0) AS featured,updated_at FROM games ORDER BY featured DESC,name").all();
   return (result.results||[]).filter(game=>all||game.published);
@@ -89,11 +137,15 @@ async function playFile(request,env,path){
 export default {async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
   try{
+    if(path.startsWith("/api/auth/")){
+      const auth=await authRoute(request,env,path);
+      if(auth)return auth;
+    }
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
-    if(path==="/admin.html"&&!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
+    if(path==="/admin.html"&&!await owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
     if(!path.startsWith("/api/admin/"))return env.ASSETS.fetch(request);
-    if(!owner(request,env))return bad("Owner access required.",403);
+    if(!await owner(request,env))return bad("Owner access required.",403);
 
     if(path==="/api/admin/games"&&request.method==="GET")return json(await listGames(env,true));
     if(path==="/api/admin/games"&&request.method==="POST"){
