@@ -13,5 +13,8 @@
       "database_name": "jixxeo-arcade-staging",
       "database_id": "0c4e83b2-a35f-499a-99a6-6d9731715e62"
     }
-  ]
+  ],
+  "vars": {
+    "STAGING_PUBLIC_MODE": "true"
+  }
 }
