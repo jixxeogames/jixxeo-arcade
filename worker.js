@@ -143,7 +143,8 @@ export default {async fetch(request,env){
     }
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
-    if(path==="/admin.html"&&!await owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
+    // The admin HTML must be publicly served so its sign-in screen can load.
+    // All owner data and write operations remain protected below.
     if(!path.startsWith("/api/admin/"))return env.ASSETS.fetch(request);
     if(!await owner(request,env))return bad("Owner access required.",403);
 
