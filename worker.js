@@ -35,11 +35,24 @@ async function sessionValid(request,env){
 }
 const owner=(request,env)=>sessionValid(request,env);
 const cookie=(value,maxAge)=>`jixxeo_owner=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`;
+function sameOrigin(request){
+  const origin=request.headers.get("Origin");
+  if(!origin)return false;
+  try{return new URL(origin).origin===new URL(request.url).origin;}catch{return false;}
+}
+async function readJson(request,maxBytes=2_000_000){
+  const length=Number(request.headers.get("content-length")||0);
+  if(length>maxBytes)throw new Error("Request too large.");
+  const text=await request.text();
+  if(new TextEncoder().encode(text).length>maxBytes)throw new Error("Request too large.");
+  return JSON.parse(text||"{}");
+}
 async function authRoute(request,env,path){
   if(path==="/api/auth/status"&&request.method==="GET")return json({authenticated:await sessionValid(request,env)});
   if(path==="/api/auth/login"&&request.method==="POST"){
+    if(!sameOrigin(request))return bad("Request origin rejected.",403);
     if(!env.OWNER_PASSWORD||!env.SESSION_SECRET)return bad("Owner login is not configured yet.",503);
-    const body=await request.json().catch(()=>({}));
+    const body=await readJson(request,4096).catch(()=>({}));
     const supplied=String(body.password||"");
     const [a,b]=await Promise.all([crypto.subtle.digest("SHA-256",new TextEncoder().encode(supplied)),crypto.subtle.digest("SHA-256",new TextEncoder().encode(env.OWNER_PASSWORD))]);
     const aa=new Uint8Array(a),bb=new Uint8Array(b);let diff=aa.length^bb.length;
@@ -49,8 +62,10 @@ async function authRoute(request,env,path){
     const token=payload+"."+await hmac(env.SESSION_SECRET,payload);
     return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":cookie(token,43200)}});
   }
-  if(path==="/api/auth/logout"&&request.method==="POST")
+  if(path==="/api/auth/logout"&&request.method==="POST"){
+    if(!sameOrigin(request))return bad("Request origin rejected.",403);
     return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":cookie("",0)}});
+  }
   return null;
 }
 async function listGames(env,all=false){
@@ -88,17 +103,18 @@ async function saveGame(env,input){
   if(uploaded.length)launchUrl=`/api/play/${input.id}/${primary}`;
   if(type==="external"&&!uploaded.length&&!/^https:\/\//i.test(launchUrl)&&!launchUrl.startsWith("/api/play/"))
     return bad("External games need HTTPS or uploaded game files.");
+  const category=String(input.category??old?.category??"").slice(0,60);
+  const statements=[];
   if(uploaded.length){
-    await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id).run();
+    statements.push(env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id));
     for(const file of uploaded){
       const path=String(file.path).replace(/\\/g,"/").replace(/^\.\//,"");
       const contentType=String(file.content_type||"text/plain; charset=utf-8").slice(0,100);
-      await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
-        .bind(input.id,path,file.content,contentType).run();
+      statements.push(env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
+        .bind(input.id,path,file.content,contentType));
     }
   }
-  const category=String(input.category??old?.category??"").slice(0,60);
-  await env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
+  statements.push(env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
     ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,
     emoji=excluded.emoji,theme=excluded.theme,type=excluded.type,game=excluded.game,url=excluded.url,
@@ -107,7 +123,8 @@ async function saveGame(env,input){
       String(input.description??old?.description??"").slice(0,500),
       String(input.emoji??old?.emoji??"🎮").slice(0,12),
       String(input.theme??old?.theme??"cyan").slice(0,30),type,gameCode,launchUrl,
-      input.published===false?0:1,input.featured?1:0).run();
+      input.published===false?0:1,input.featured?1:0));
+  await env.DB.batch(statements);
   return json({ok:true,id:input.id});
 }
 async function makeBackup(env,label){
@@ -146,11 +163,12 @@ export default {async fetch(request,env){
     // The admin HTML must be publicly served so its sign-in screen can load.
     // All owner data and write operations remain protected below.
     if(!path.startsWith("/api/admin/"))return env.ASSETS.fetch(request);
+    if(["POST","PUT","PATCH","DELETE"].includes(request.method)&&!sameOrigin(request))return bad("Request origin rejected.",403);
     if(!await owner(request,env))return bad("Owner access required.",403);
 
     if(path==="/api/admin/games"&&request.method==="GET")return json(await listGames(env,true));
     if(path==="/api/admin/games"&&request.method==="POST"){
-      const body=await request.json();
+      const body=await readJson(request,5_000_000);
       if(!Array.isArray(body.games)||body.games.length>100)return bad("Send a games array.");
       for(const game of body.games){const result=await saveGame(env,game);if(result.status>=400)return result;}
       return json({ok:true,count:body.games.length});
@@ -164,7 +182,7 @@ export default {async fetch(request,env){
       const result=await env.DB.prepare("SELECT * FROM categories ORDER BY sort_order,name").all();return json(result.results||[]);
     }
     if(path==="/api/admin/categories"&&request.method==="POST"){
-      const body=await request.json(),name=String(body.name||"").trim();
+      const body=await readJson(request,16384),name=String(body.name||"").trim();
       if(!name||name.length>60)return bad("Category name is required (60 characters maximum).");
       const id=validId(body.id)?body.id:name.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,80);
       await env.DB.prepare("INSERT INTO categories(id,name,sort_order) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name,sort_order=excluded.sort_order")
@@ -200,7 +218,7 @@ export default {async fetch(request,env){
     }
     if(path==="/api/admin/backup/export"&&request.method==="GET")return json(await makeBackup(env,"Export snapshot"));
     if(path==="/api/admin/backup/restore"&&request.method==="POST"){
-      const backup=await request.json();
+      const backup=await readJson(request,10_000_000);
       if(!Array.isArray(backup.games)||!backup.files||!Array.isArray(backup.categories))return bad("Invalid backup file.");
       await makeBackup(env,"Before import restore");
       const existing=await listGames(env,true);
@@ -231,5 +249,5 @@ export default {async fetch(request,env){
       return json({ok:true});
     }
     return bad("Not found.",404);
-  }catch(error){return bad("Server error: "+String(error.message||error).slice(0,180),500);}
+  }catch(error){console.error("JIXXEO ARCADE request failed:",error);return bad("The server could not complete that request.",500);}
 }};
