@@ -29,7 +29,7 @@ async function sessionValid(request,env){
     const a=hexToBytes(expected),b=hexToBytes(signature);
     let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];
     if(diff!==0)return false;
-    const data=JSON.parse(atob(payload.replace(/-/g,"+").replace(/_/g,"/")));
+    const data=JSON.parse(atob(payload.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-payload.length%4)%4)));
     return data.exp>Date.now();
   }catch{return false;}
 }
@@ -45,7 +45,7 @@ async function authRoute(request,env,path){
     const aa=new Uint8Array(a),bb=new Uint8Array(b);let diff=aa.length^bb.length;
     for(let i=0;i<Math.max(aa.length,bb.length);i++)diff|=(aa[i]||0)^(bb[i]||0);
     if(diff!==0)return bad("Incorrect password.",401);
-    const payload=btoa(JSON.stringify({exp:Date.now()+12*60*60*1000})).replace(/=/g,"").replace(/\\+/g,"-").replace(/\\//g,"_");
+    const payload=btoa(JSON.stringify({exp:Date.now()+12*60*60*1000})).replace(/=/g,"").replaceAll("+","-").replaceAll("/","_");
     const token=payload+"."+await hmac(env.SESSION_SECRET,payload);
     return new Response(JSON.stringify({ok:true}),{headers:{"content-type":"application/json","cache-control":"no-store","set-cookie":cookie(token,43200)}});
   }
