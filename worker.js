@@ -91,6 +91,50 @@ export default {async fetch(request,env){
   try{
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
+    if(path==="/api/tips/create"&&request.method==="POST"){
+      if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
+      const body=await request.json();
+      const gameId=String(body.gameId||"");
+      const amount=Number(body.amount);
+      if(!validId(gameId)||!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100)
+        return bad("Choose a tip from $1.00 to $500.00.");
+      const game=await env.DB.prepare("SELECT id,name FROM games WHERE id=? AND published=1").bind(gameId).first();
+      if(!game)return bad("Game not found.",404);
+      const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
+      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+      const tokenData=await tokenResponse.json();
+      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
+      const orderResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"},body:JSON.stringify({intent:"CAPTURE",purchase_units:[{custom_id:game.id,description:"JIXXEO ARCADE tip — "+game.name,amount:{currency_code:"USD",value:amount.toFixed(2)}}],application_context:{brand_name:"JIXXEO ARCADE",user_action:"PAY_NOW",shipping_preference:"NO_SHIPPING"}})});
+      const order=await orderResponse.json();
+      if(!orderResponse.ok||!order.id)return bad("PayPal could not create the payment.",502);
+      await env.DB.prepare("INSERT INTO game_tips(paypal_order_id,game_id,game_name,amount_cents,currency,status) VALUES(?,?,?,?,?,'CREATED')")
+        .bind(order.id,game.id,game.name,Math.round(amount*100),"USD").run();
+      const approve=(order.links||[]).find(link=>link.rel==="approve")?.href;
+      if(!approve)return bad("PayPal approval link was not returned.",502);
+      return json({id:order.id,approve});
+    }
+    if(path==="/api/tips/capture"&&request.method==="POST"){
+      if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
+      const body=await request.json(),orderId=String(body.orderId||"");
+      if(!/^[A-Z0-9-]{8,80}$/i.test(orderId))return bad("Invalid PayPal order.");
+      const pending=await env.DB.prepare("SELECT * FROM game_tips WHERE paypal_order_id=?").bind(orderId).first();
+      if(!pending)return bad("Payment order not found.",404);
+      if(pending.status==="COMPLETED")return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
+      const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
+      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+      const tokenData=await tokenResponse.json();
+      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
+      const captureResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"}});
+      const capture=await captureResponse.json();
+      if(!captureResponse.ok)return bad("PayPal could not complete the payment.",502);
+      const unit=(capture.purchase_units||[])[0],payment=(unit?.payments?.captures||[])[0];
+      if(capture.status!=="COMPLETED"||payment?.status!=="COMPLETED"||payment.amount?.currency_code!=="USD"||Math.round(Number(payment.amount?.value)*100)!==pending.amount_cents)
+        return bad("PayPal did not confirm the expected completed payment.",409);
+      await env.DB.prepare("UPDATE game_tips SET paypal_capture_id=?,status='COMPLETED',captured_at=CURRENT_TIMESTAMP WHERE paypal_order_id=?")
+        .bind(payment.id,orderId).run();
+      return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
+    }
+
     if(path==="/admin.html"&&!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
     if(!path.startsWith("/api/admin/")){
       const assetResponse=await env.ASSETS.fetch(request);
