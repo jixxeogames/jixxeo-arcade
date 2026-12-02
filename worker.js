@@ -1,4 +1,4 @@
-const TIP_UI_SCRIPT="(()=>{let games=[];const mount=()=>{const cards=document.querySelectorAll('#gameList .gamecard');if(!cards.length||!games.length)return;games.filter(g=>g.published).forEach((g,i)=>{const card=cards[i];if(!card||card.querySelector('.tipbox'))return;const box=document.createElement('section');box.className='tipbox';box.innerHTML='<div class=\"tiplabel\">SUPPORT THIS GAME</div><div class=\"tipchoices\"><button type=\"button\" data-amount=\"1\">$1</button><button type=\"button\" data-amount=\"3\">$3</button><button type=\"button\" data-amount=\"5\">$5</button></div><div class=\"tipcustom\"><input type=\"number\" min=\"1\" max=\"500\" step=\"0.01\" inputmode=\"decimal\" placeholder=\"Custom amount ($)\"><button type=\"button\" class=\"tipgo\">TIP THIS GAME</button></div>';const input=box.querySelector('input'),go=box.querySelector('.tipgo');box.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{box.querySelectorAll('[data-amount]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');input.value=b.dataset.amount}));go.addEventListener('click',async()=>{const amount=Number(input.value);if(!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100){alert('Enter a tip from $1.00 to $500.00.');return}go.disabled=true;go.textContent='OPENING PAYPAL…';try{const r=await fetch('/api/tips/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({gameId:g.id,amount})});const d=await r.json();if(!r.ok)throw Error(d.error||'Unable to start PayPal checkout.');location.href=d.approve}catch(e){alert(e.message);go.disabled=false;go.textContent='TIP THIS GAME'}});const body=card.querySelector('.cardbody');if(body)body.append(box)});};const css='.tipbox{margin-top:13px;padding-top:12px;border-top:1px solid #254147}.tiplabel{font-size:10px;letter-spacing:1.5px;color:#aebdc1;margin-bottom:8px}.tipchoices{display:flex;gap:8px}.tipchoices button,.tipgo{border:1px solid #37636a;background:#10252a;color:#dffcff;border-radius:8px;padding:9px 14px;font-weight:800}.tipchoices button.selected{background:#00edf5;color:#001518;border-color:#00edf5}.tipcustom{display:flex;gap:8px;margin-top:8px}.tipcustom input{min-width:0;width:90px;flex:1;border:1px solid #315057;background:#071114;color:white;border-radius:8px;padding:9px}.tipgo{background:#00edf5;color:#001518;border-color:#00edf5;flex:1}.tipgo:disabled{opacity:.55}';const style=document.createElement('style');style.textContent=css;document.head.append(style);const start=()=>{const list=document.getElementById('gameList');if(list)new MutationObserver(mount).observe(list,{childList:true,subtree:true});fetch('/api/games',{cache:'no-store'}).then(r=>r.json()).then(data=>{if(Array.isArray(data)){games=data;mount()}}).catch(()=>{});};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();const params=new URLSearchParams(location.search),orderId=params.get('token');if(orderId){fetch('/api/tips/capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId})}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error||'PayPal could not confirm the payment.');history.replaceState({},'',location.pathname);alert('Thank you! Your (data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+const TIP_UI_SCRIPT="(()=>{let games=[];function mount(){const cards=document.querySelectorAll('#gameList .gamecard');if(!games.length||!cards.length)return;games.filter(g=>g.published).forEach((g,i)=>{const card=cards[i];if(!card||card.querySelector('.tipbox'))return;const box=document.createElement('div');box.className='tipbox';box.innerHTML='<div class=\"tiplabel\">SUPPORT THIS GAME</div><div class=\"tipchoices\"><button type=\"button\" data-amount=\"1\">$1</button><button type=\"button\" data-amount=\"3\">$3</button><button type=\"button\" data-amount=\"5\">$5</button></div><div class=\"tipcustom\"><input type=\"number\" min=\"1\" max=\"500\" step=\"0.01\" placeholder=\"Custom amount ($)\"><button type=\"button\" class=\"tipgo\">TIP THIS GAME</button></div>';const input=box.querySelector('input'),go=box.querySelector('.tipgo');box.querySelectorAll('[data-amount]').forEach(b=>b.addEventListener('click',()=>{box.querySelectorAll('[data-amount]').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');input.value=b.dataset.amount}));go.addEventListener('click',async()=>{const amount=Number(input.value);if(!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100){alert('Enter a tip from $1.00 to $500.00.');return}go.disabled=true;go.textContent='OPENING PAYPAL…';try{const r=await fetch('/api/tips/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({gameId:g.id,amount})});const d=await r.json();if(!r.ok)throw Error(d.error||'Could not start PayPal checkout.');location.href=d.approve}catch(e){alert(e.message);go.disabled=false;go.textContent='TIP THIS GAME'}});const body=card.querySelector('.cardbody');if(body)body.append(box)});}const style=document.createElement('style');style.textContent='.tipbox{margin-top:13px;padding-top:12px;border-top:1px solid #254147}.tiplabel{font-size:10px;letter-spacing:1.5px;color:#aebdc1;margin-bottom:8px}.tipchoices{display:flex;gap:8px}.tipchoices button,.tipgo{border:1px solid #37636a;background:#10252a;color:#dffcff;border-radius:8px;padding:9px 14px;font-weight:800}.tipchoices button.selected{background:#00edf5;color:#001518}.tipcustom{display:flex;gap:8px;margin-top:8px}.tipcustom input{min-width:0;width:90px;flex:1;border:1px solid #315057;background:#071114;color:white;border-radius:8px;padding:9px}.tipgo{background:#00edf5;color:#001518;border-color:#00edf5;flex:1}.tipgo:disabled{opacity:.55}';document.head.append(style);function start(){const list=document.getElementById('gameList');if(list)new MutationObserver(mount).observe(list,{childList:true,subtree:true});fetch('/api/games',{cache:'no-store'}).then(r=>r.json()).then(data=>{if(Array.isArray(data)){games=data;mount()}}).catch(()=>{});}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();const params=new URLSearchParams(location.search),orderId=params.get('token');if(orderId){fetch('/api/tips/capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId})}).then(async r=>{const d=await r.json();if(!r.ok)throw Error(d.error||'Payment could not be confirmed.');history.replaceState({},'',location.pathname);alert('Thank you for supporting '+d.gameName+' with a (data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const bad=(message,status=400)=>json({error:message},status);
 const validId=id=>/^[a-z0-9_-]{1,80}$/.test(id||"");
 const owner=(request,env)=>{
@@ -93,23 +93,18 @@ export default {async fetch(request,env){
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
     if(path==="/api/tips/create"&&request.method==="POST"){
       if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
-      const body=await request.json();
-      const gameId=String(body.gameId||"");
-      const amount=Number(body.amount);
-      if(!validId(gameId)||!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100)
-        return bad("Choose a tip from $1.00 to $500.00.");
+      const body=await request.json(),gameId=String(body.gameId||""),amount=Number(body.amount);
+      if(!validId(gameId)||!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100)return bad("Choose a tip from $1.00 to $500.00.");
       const game=await env.DB.prepare("SELECT id,name FROM games WHERE id=? AND published=1").bind(gameId).first();
       if(!game)return bad("Game not found.",404);
       const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
-      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
-      const tokenData=await tokenResponse.json();
-      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
-      const orderResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"},body:JSON.stringify({intent:"CAPTURE",purchase_units:[{custom_id:game.id,description:"JIXXEO ARCADE tip — "+game.name,amount:{currency_code:"USD",value:amount.toFixed(2)}}],application_context:{brand_name:"JIXXEO ARCADE",user_action:"PAY_NOW",shipping_preference:"NO_SHIPPING",return_url:url.origin+"/",cancel_url:url.origin+"/?cancelled=1"}})});
-      const order=await orderResponse.json();
-      if(!orderResponse.ok||!order.id)return bad("PayPal could not create the payment.",502);
-      await env.DB.prepare("INSERT INTO game_tips(paypal_order_id,game_id,game_name,amount_cents,currency,status) VALUES(?,?,?,?,?,'CREATED')")
-        .bind(order.id,game.id,game.name,Math.round(amount*100),"USD").run();
-      const approve=(order.links||[]).find(link=>link.rel==="approve")?.href;
+      const tr=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+      const td=await tr.json();if(!tr.ok||!td.access_token)return bad("PayPal authentication failed.",502);
+      const origin=new URL(request.url).origin;
+      const pr=await fetch("https://api-m.paypal.com/v2/checkout/orders",{method:"POST",headers:{authorization:"Bearer "+td.access_token,"content-type":"application/json","prefer":"return=representation"},body:JSON.stringify({intent:"CAPTURE",purchase_units:[{custom_id:game.id,description:"JIXXEO ARCADE tip - "+game.name,amount:{currency_code:"USD",value:amount.toFixed(2)}}],application_context:{brand_name:"JIXXEO ARCADE",user_action:"PAY_NOW",shipping_preference:"NO_SHIPPING",return_url:origin+"/",cancel_url:origin+"/?cancelled=1"}})});
+      const order=await pr.json();if(!pr.ok||!order.id)return bad("PayPal could not create the payment.",502);
+      await env.DB.prepare("INSERT INTO game_tips(paypal_order_id,game_id,game_name,amount_cents,currency,status) VALUES(?,?,?,?,?,'CREATED')").bind(order.id,game.id,game.name,Math.round(amount*100),"USD").run();
+      const approve=(order.links||[]).find(x=>x.rel==="approve"||x.rel==="payer-action")?.href;
       if(!approve)return bad("PayPal approval link was not returned.",502);
       return json({id:order.id,approve});
     }
@@ -121,17 +116,13 @@ export default {async fetch(request,env){
       if(!pending)return bad("Payment order not found.",404);
       if(pending.status==="COMPLETED")return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
       const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
-      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
-      const tokenData=await tokenResponse.json();
-      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
-      const captureResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"}});
-      const capture=await captureResponse.json();
-      if(!captureResponse.ok)return bad("PayPal could not complete the payment.",502);
-      const unit=(capture.purchase_units||[])[0],payment=(unit?.payments?.captures||[])[0];
-      if(capture.status!=="COMPLETED"||payment?.status!=="COMPLETED"||payment.amount?.currency_code!=="USD"||Math.round(Number(payment.amount?.value)*100)!==pending.amount_cents)
-        return bad("PayPal did not confirm the expected completed payment.",409);
-      await env.DB.prepare("UPDATE game_tips SET paypal_capture_id=?,status='COMPLETED',captured_at=CURRENT_TIMESTAMP WHERE paypal_order_id=?")
-        .bind(payment.id,orderId).run();
+      const tr=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
+      const td=await tr.json();if(!tr.ok||!td.access_token)return bad("PayPal authentication failed.",502);
+      const cr=await fetch("https://api-m.paypal.com/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture",{method:"POST",headers:{authorization:"Bearer "+td.access_token,"content-type":"application/json","prefer":"return=representation"}});
+      const capture=await cr.json();if(!cr.ok)return bad("PayPal could not complete the payment.",502);
+      const payment=(capture.purchase_units||[])[0]?.payments?.captures?.[0];
+      if(capture.status!=="COMPLETED"||payment?.status!=="COMPLETED"||payment.amount?.currency_code!=="USD"||Math.round(Number(payment.amount?.value)*100)!==pending.amount_cents)return bad("PayPal did not confirm the expected completed payment.",409);
+      await env.DB.prepare("UPDATE game_tips SET paypal_capture_id=?,status='COMPLETED',captured_at=CURRENT_TIMESTAMP WHERE paypal_order_id=?").bind(payment.id,orderId).run();
       return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
     }
 
@@ -142,8 +133,7 @@ export default {async fetch(request,env){
       const homepageUrl=new URL("/index.html/public/homepage-temp.html",url);
       const page=await env.ASSETS.fetch(new Request(homepageUrl,request));
       if(!page.ok||!(page.headers.get("content-type")||"").includes("text/html"))return page;
-      const html=await page.text();
-      const headers=new Headers(page.headers);headers.delete("content-length");headers.delete("etag");
+      const html=await page.text();const headers=new Headers(page.headers);headers.delete("content-length");headers.delete("etag");
       return new Response(html.replace("</body>","<script>"+TIP_UI_SCRIPT+"</script></body>"),{status:page.status,headers});
     }
     if(!owner(request,env))return bad("Owner access required.",403);
@@ -233,7 +223,7 @@ export default {async fetch(request,env){
     return bad("Not found.",404);
   }catch(error){return bad("Server error: "+String(error.message||error).slice(0,180),500);}
 }};
-+d.amount+' tip for '+d.gameName+' was received.')}).catch(e=>alert(e.message))}else if(params.has('cancelled'))history.replaceState({},'',location.pathname)})();";
++d.amount+' tip!')}).catch(e=>alert(e.message));}else if(params.has('cancelled'))history.replaceState({},'',location.pathname);})();";
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
 const bad=(message,status=400)=>json({error:message},status);
 const validId=id=>/^[a-z0-9_-]{1,80}$/.test(id||"");
@@ -327,50 +317,6 @@ export default {async fetch(request,env){
   try{
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
-    if(path==="/api/tips/create"&&request.method==="POST"){
-      if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
-      const body=await request.json();
-      const gameId=String(body.gameId||"");
-      const amount=Number(body.amount);
-      if(!validId(gameId)||!Number.isFinite(amount)||amount<1||amount>500||Math.round(amount*100)!==amount*100)
-        return bad("Choose a tip from $1.00 to $500.00.");
-      const game=await env.DB.prepare("SELECT id,name FROM games WHERE id=? AND published=1").bind(gameId).first();
-      if(!game)return bad("Game not found.",404);
-      const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
-      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
-      const tokenData=await tokenResponse.json();
-      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
-      const orderResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"},body:JSON.stringify({intent:"CAPTURE",purchase_units:[{custom_id:game.id,description:"JIXXEO ARCADE tip — "+game.name,amount:{currency_code:"USD",value:amount.toFixed(2)}}],application_context:{brand_name:"JIXXEO ARCADE",user_action:"PAY_NOW",shipping_preference:"NO_SHIPPING"}})});
-      const order=await orderResponse.json();
-      if(!orderResponse.ok||!order.id)return bad("PayPal could not create the payment.",502);
-      await env.DB.prepare("INSERT INTO game_tips(paypal_order_id,game_id,game_name,amount_cents,currency,status) VALUES(?,?,?,?,?,'CREATED')")
-        .bind(order.id,game.id,game.name,Math.round(amount*100),"USD").run();
-      const approve=(order.links||[]).find(link=>link.rel==="approve")?.href;
-      if(!approve)return bad("PayPal approval link was not returned.",502);
-      return json({id:order.id,approve});
-    }
-    if(path==="/api/tips/capture"&&request.method==="POST"){
-      if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
-      const body=await request.json(),orderId=String(body.orderId||"");
-      if(!/^[A-Z0-9-]{8,80}$/i.test(orderId))return bad("Invalid PayPal order.");
-      const pending=await env.DB.prepare("SELECT * FROM game_tips WHERE paypal_order_id=?").bind(orderId).first();
-      if(!pending)return bad("Payment order not found.",404);
-      if(pending.status==="COMPLETED")return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
-      const auth=btoa(env.PAYPAL_CLIENT_ID+":"+env.PAYPAL_CLIENT_SECRET);
-      const tokenResponse=await fetch("https://api-m.paypal.com/v1/oauth2/token",{method:"POST",headers:{authorization:"Basic "+auth,"content-type":"application/x-www-form-urlencoded"},body:"grant_type=client_credentials"});
-      const tokenData=await tokenResponse.json();
-      if(!tokenResponse.ok||!tokenData.access_token)return bad("PayPal authentication failed.",502);
-      const captureResponse=await fetch("https://api-m.paypal.com/v2/checkout/orders/"+encodeURIComponent(orderId)+"/capture",{method:"POST",headers:{authorization:"Bearer "+tokenData.access_token,"content-type":"application/json","prefer":"return=representation"}});
-      const capture=await captureResponse.json();
-      if(!captureResponse.ok)return bad("PayPal could not complete the payment.",502);
-      const unit=(capture.purchase_units||[])[0],payment=(unit?.payments?.captures||[])[0];
-      if(capture.status!=="COMPLETED"||payment?.status!=="COMPLETED"||payment.amount?.currency_code!=="USD"||Math.round(Number(payment.amount?.value)*100)!==pending.amount_cents)
-        return bad("PayPal did not confirm the expected completed payment.",409);
-      await env.DB.prepare("UPDATE game_tips SET paypal_capture_id=?,status='COMPLETED',captured_at=CURRENT_TIMESTAMP WHERE paypal_order_id=?")
-        .bind(payment.id,orderId).run();
-      return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
-    }
-
     if(path==="/admin.html"&&!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
     if(!path.startsWith("/api/admin/")){
       const assetResponse=await env.ASSETS.fetch(request);
