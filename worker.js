@@ -138,9 +138,7 @@ export default {async fetch(request,env){
       const repairEnd="function button(label,fn)";
       const repairStart=html.indexOf(brokenStart),repairFinish=html.indexOf(repairEnd,repairStart);
       if(repairStart>=0&&repairFinish>repairStart){
-        const fixed="(async()=>{const params=new URLSearchParams(location.search),orderId=params.get('token');if(orderId){try{const r=await fetch('/api/tips/capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId})});const d=await r.json();if(!r.ok)throw Error(d.error||'Payment could not be confirmed.');history.replaceState({},'',location.pathname);alert('Thank you! Your '+d.amount+' tip for '+d.gameName+' was received.')}catch(e){alert(e.message)}}else if(params.has('cancelled')){history.replaceState({},'',location.pathname)}})();
-modal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-";
+        const fixed="(async()=>{const params=new URLSearchParams(location.search),orderId=params.get('token');if(orderId){try{const r=await fetch('/api/tips/capture',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({orderId})});const d=await r.json();if(!r.ok)throw Error(d.error||'Payment could not be confirmed.');history.replaceState({},'',location.pathname);alert('Thank you! Your '+d.amount+' tip for '+d.gameName+' was received.')}catch(e){alert(e.message)}}else if(params.has('cancelled')){history.replaceState({},'',location.pathname)}})();\nmodal.addEventListener('click',e=>{if(e.target===modal)close()});document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});\n";
         html=html.slice(0,repairStart)+fixed+html.slice(repairFinish);
       }
       const headers=new Headers(page.headers);headers.delete("content-length");headers.delete("etag");
