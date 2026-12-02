@@ -42,17 +42,10 @@ async function saveGame(env,input){
   if(uploaded.length)launchUrl=`/api/play/${input.id}/${primary}`;
   if(type==="external"&&!uploaded.length&&!/^https:\/\//i.test(launchUrl)&&!launchUrl.startsWith("/api/play/"))
     return bad("External games need HTTPS or uploaded game files.");
-  if(uploaded.length){
-    await env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id).run();
-    for(const file of uploaded){
-      const path=String(file.path).replace(/\\/g,"/").replace(/^\.\//,"");
-      const contentType=String(file.content_type||"text/plain; charset=utf-8").slice(0,100);
-      await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
-        .bind(input.id,path,file.content,contentType).run();
-    }
-  }
   const category=String(input.category??old?.category??"").slice(0,60);
-  await env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
+  // Insert/update the parent game before its child files. D1 batch is transactional,
+  // so a failed file write cannot leave a half-saved game behind.
+  const statements=[env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
     ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,
     emoji=excluded.emoji,theme=excluded.theme,type=excluded.type,game=excluded.game,url=excluded.url,
@@ -61,7 +54,17 @@ async function saveGame(env,input){
       String(input.description??old?.description??"").slice(0,500),
       String(input.emoji??old?.emoji??"🎮").slice(0,12),
       String(input.theme??old?.theme??"cyan").slice(0,30),type,gameCode,launchUrl,
-      input.published===false?0:1,input.featured?1:0).run();
+      input.published===false?0:1,input.featured?1:0)];
+  if(uploaded.length){
+    statements.push(env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id));
+    for(const file of uploaded){
+      const path=String(file.path).replace(/\\/g,"/").replace(/^\.\//,"");
+      const contentType=String(file.content_type||"text/plain; charset=utf-8").slice(0,100);
+      statements.push(env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?)")
+        .bind(input.id,path,file.content,contentType));
+    }
+  }
+  await env.DB.batch(statements);
   return json({ok:true,id:input.id});
 }
 async function makeBackup(env,label){
