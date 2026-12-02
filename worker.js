@@ -92,7 +92,12 @@ export default {async fetch(request,env){
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
     if(path==="/admin.html"&&!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
-    if(!path.startsWith("/api/admin/"))return env.ASSETS.fetch(request);
+    if(!path.startsWith("/api/admin/")){
+      const assetResponse=await env.ASSETS.fetch(request);
+      if(assetResponse.status!==404||!(path==="/"||path==="/index.html"))return assetResponse;
+      const homepageUrl=new URL("/index.html/public/homepage-temp.html",url);
+      return env.ASSETS.fetch(new Request(homepageUrl,request));
+    }
     if(!owner(request,env))return bad("Owner access required.",403);
 
     if(path==="/api/admin/games"&&request.method==="GET")return json(await listGames(env,true));
