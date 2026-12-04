@@ -57,7 +57,7 @@ async function saveGame(env,input){
       String(input.description??old?.description??"").slice(0,500),
       String(input.emoji??old?.emoji??"🎮").slice(0,12),
       String(input.theme??old?.theme??"cyan").slice(0,30),type,gameCode,launchUrl,
-      input.published===false?0:1,input.featured?1:0)];
+      input.published===false?0:1,input.featured?1:0));
   if(uploaded.length){
     statements.push(env.DB.prepare("DELETE FROM game_files WHERE game_id=?").bind(input.id));
     for(const file of uploaded){
