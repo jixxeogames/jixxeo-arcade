@@ -45,7 +45,10 @@ async function saveGame(env,input){
   const category=String(input.category??old?.category??"").slice(0,60);
   // Insert/update the parent game before its child files. D1 batch is transactional,
   // so a failed file write cannot leave a half-saved game behind.
-  const statements=[env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
+  const statements=[];
+  // Featured Game is a single-choice setting: selecting a new game clears the previous one.
+  if(input.featured)statements.push(env.DB.prepare("UPDATE games SET featured=0 WHERE id<>?").bind(input.id));
+  statements.push(env.DB.prepare(`INSERT INTO games(id,name,category,description,emoji,theme,type,game,url,published,featured,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
     ON CONFLICT(id) DO UPDATE SET name=excluded.name,category=excluded.category,description=excluded.description,
     emoji=excluded.emoji,theme=excluded.theme,type=excluded.type,game=excluded.game,url=excluded.url,
