@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+    <meta name="theme-color" content="#071018" />
+    <meta name="description" content="Jixxeo: Fallen City 2 — a third-person survival adventure." />
+    <title>Jixxeo: Fallen City 2</title>
+  </head>
+  <body>
+    <main id="game-shell">
+      <canvas id="game-canvas" aria-label="Jixxeo Fallen City 2 game view"></canvas>
+      <section id="loading" class="screen-panel" role="status">
+        <div class="brand-mark">JIXXEO <span>WORLD</span></div>
+        <p class="eyebrow">FALLEN CITY 2</p>
+        <h1>Preparing the city</h1>
+        <p id="loading-message">Loading production assets…</p>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+      </section>
+      <section id="asset-error" class="screen-panel hidden" role="alert">
+        <div class="brand-mark">JIXXEO <span>WORLD</span></div>
+        <p class="eyebrow">DEVELOPMENT BUILD</p>
+        <h1>Production assets required</h1>
+        <p id="asset-error-message"></p>
+        <p class="small-note">This build intentionally does not replace missing character or environment assets with primitive placeholders.</p>
+      </section>
+      <header id="hud" class="hidden">
+        <div class="hud-brand">JIXXEO <b>FALLEN CITY 2</b></div>
+        <div class="hud-right"><span id="objective">OBJECTIVE · Explore the district</span><button id="pause-button" type="button">Ⅱ</button></div>
+      </header>
+      <section id="pause-menu" class="screen-panel hidden">
+        <p class="eyebrow">PAUSED</p><h1>Take a breath.</h1>
+        <button id="resume-button" class="primary-button">RESUME</button>
+        <button id="restart-button" class="secondary-button">RELOAD DISTRICT</button>
+      </section>
+      <div id="mobile-controls" class="hidden" aria-label="Touch controls">
+        <div id="move-stick" class="stick"><div id="stick-knob"></div></div>
+        <div class="touch-actions">
+          <button id="run-button" type="button">RUN</button>
+          <button id="jump-button" type="button">JUMP</button>
+          <button id="interact-button" type="button">USE</button>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
