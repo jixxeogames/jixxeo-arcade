@@ -181,7 +181,7 @@ export class FallenCityGame {
     this.camera.maxCameraSpeed = 18;
     this.camera.lowerRadiusLimit = 4.4;
     this.camera.upperRadiusLimit = 9.5;
-    this.camera.attachControl(this.canvas);
+    this.camera.attachControl();
     this.scene.activeCamera = this.camera;
   }
 
