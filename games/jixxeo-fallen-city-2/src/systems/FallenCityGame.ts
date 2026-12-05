@@ -37,7 +37,6 @@ export class FallenCityGame {
   private characterController?: PhysicsCharacterController;
   private animations: AnimSet = {};
   private activeAnimation?: AnimationGroup;
-  private havok?: HavokPlugin;
   private disposed = false;
   private readonly gravity = new Vector3(0, -18, 0);
   private yaw = 0;
@@ -63,8 +62,8 @@ export class FallenCityGame {
     try {
       const havokInstance = await HavokPhysics();
       if (this.disposed) return;
-      this.havok = new HavokPlugin(true, havokInstance);
-      this.scene.enablePhysics(this.gravity, this.havok);
+      const havok = new HavokPlugin(true, havokInstance);
+      this.scene.enablePhysics(this.gravity, havok);
       this.configureLighting();
       this.ui.setLoading("Loading the handcrafted city district…", 24);
       await this.loadEnvironment();
