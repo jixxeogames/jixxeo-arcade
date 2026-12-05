@@ -13,5 +13,8 @@
       "database_name": "jixxeo-arcade-db",
       "database_id": "33403779-5062-41b8-abb8-843838b328fa"
     }
-  ]
+  ],
+  "browser": {
+    "binding": "BROWSER"
+  }
 }
