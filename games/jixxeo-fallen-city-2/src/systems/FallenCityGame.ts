@@ -3,6 +3,7 @@ import {
   Scene,
   Vector3,
   Color4,
+  Color3,
   HavokPlugin,
   PhysicsCharacterController,
   CharacterSupportedState,
@@ -95,13 +96,13 @@ export class FallenCityGame {
   private configureLighting(): void {
     const hemi = new HemisphericLight("city-fill", new Vector3(0, 1, 0), this.scene);
     hemi.intensity = 0.72;
-    hemi.diffuse = new Vector3(0.72, 0.79, 0.9);
-    hemi.groundColor = new Vector3(0.18, 0.2, 0.24);
+    hemi.diffuse = new Color3(0.72, 0.79, 0.9);
+    hemi.groundColor = new Color3(0.18, 0.2, 0.24);
 
     const sun = new DirectionalLight("late-afternoon-sun", new Vector3(-0.42, -1, 0.28), this.scene);
     sun.position = new Vector3(30, 55, -24);
     sun.intensity = 2.15;
-    sun.diffuse = new Vector3(1, 0.78, 0.58);
+    sun.diffuse = new Color3(1, 0.78, 0.58);
 
     const shadows = new ShadowGenerator(2048, sun);
     shadows.useBlurExponentialShadowMap = true;
@@ -110,7 +111,7 @@ export class FallenCityGame {
     this.scene.metadata = { ...(this.scene.metadata ?? {}), shadowGenerator: shadows };
     this.scene.fogMode = Scene.FOGMODE_EXP2;
     this.scene.fogDensity = 0.0028;
-    this.scene.fogColor = new Color4(0.29, 0.34, 0.39, 1).toColor3();
+    this.scene.fogColor = new Color3(0.29, 0.34, 0.39);
     this.scene.imageProcessingConfiguration.toneMappingEnabled = true;
     this.scene.imageProcessingConfiguration.exposure = 1.05;
     this.scene.imageProcessingConfiguration.contrast = 1.18;
@@ -180,12 +181,12 @@ export class FallenCityGame {
     this.camera.maxCameraSpeed = 18;
     this.camera.lowerRadiusLimit = 4.4;
     this.camera.upperRadiusLimit = 9.5;
-    this.camera.attachControl(this.canvas, true);
+    this.camera.attachControl(this.canvas);
     this.scene.activeCamera = this.camera;
   }
 
   private tick = (): void => {
-    if (this.disposed || this.scene.isDisposed()) return;
+    if (this.disposed || this.scene.isDisposed) return;
     const now = performance.now();
     const dt = Math.min((now - this.lastFrame) / 1000, 1 / 30);
     this.lastFrame = now;
