@@ -33,6 +33,11 @@ export class GameUI {
     el("#resume-button").addEventListener("click", hooks.onResume);
     el("#restart-button").addEventListener("click", hooks.onRestart);
     const run = el("#run-button");
+    for (const control of [run, el("#jump-button"), el("#interact-button")]) {
+      control.addEventListener("pointerdown", stopPointerBubble);
+      control.addEventListener("pointerup", stopPointerBubble);
+      control.addEventListener("pointercancel", stopPointerBubble);
+    }
     run.addEventListener("pointerdown", hooks.onRunStart);
     run.addEventListener("pointerup", hooks.onRunEnd);
     run.addEventListener("pointercancel", hooks.onRunEnd);
@@ -49,6 +54,8 @@ export class GameUI {
     window.setTimeout(() => { objective.textContent = "OBJECTIVE · Explore the district"; }, 1800);
   }
 }
+
+function stopPointerBubble(event: PointerEvent): void { event.stopPropagation(); }
 
 function el(selector: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(selector);
