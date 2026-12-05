@@ -1,21 +1,23 @@
 import { Vector2 } from "@babylonjs/core";
 
-export interface PlayerInput { x: number; y: number; run: boolean; }
+export interface PlayerInput { x: number; y: number; run: boolean; jumpPressed: boolean; }
 
 export class InputController {
   private readonly keys = new Set<string>();
   private move = new Vector2(0, 0);
   private run = false;
+  private jumpQueued = false;
   private pointerId: number | null = null;
   private stick?: HTMLElement;
   private knob?: HTMLElement;
   private readonly keyDown = (event: KeyboardEvent) => {
     const key = event.key.toLowerCase();
     if (["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) event.preventDefault();
+    if (key === " " && !event.repeat) this.jumpQueued = true;
     this.keys.add(key);
   };
   private readonly keyUp = (event: KeyboardEvent) => this.keys.delete(event.key.toLowerCase());
-  private readonly blur = () => { this.keys.clear(); this.move.set(0, 0); this.run = false; this.resetStick(); };
+  private readonly blur = () => { this.keys.clear(); this.move.set(0, 0); this.run = false; this.jumpQueued = false; this.resetStick(); };
 
   attach(canvas: HTMLCanvasElement): void {
     window.addEventListener("keydown", this.keyDown);
@@ -35,10 +37,13 @@ export class InputController {
     const keyY = Number(this.keys.has("w") || this.keys.has("arrowup")) - Number(this.keys.has("s") || this.keys.has("arrowdown"));
     const x = Math.abs(keyX) + Math.abs(this.move.x) > 0 ? keyX || this.move.x : 0;
     const y = Math.abs(keyY) + Math.abs(this.move.y) > 0 ? keyY || this.move.y : 0;
-    return { x, y, run: this.run || this.keys.has("shift") };
+    const jumpPressed = this.jumpQueued;
+    this.jumpQueued = false;
+    return { x, y, run: this.run || this.keys.has("shift"), jumpPressed };
   }
 
   setRun(value: boolean): void { this.run = value; }
+  queueJump(): void { this.jumpQueued = true; }
 
   private onStickDown = (event: PointerEvent): void => {
     if (this.pointerId !== null) return;
