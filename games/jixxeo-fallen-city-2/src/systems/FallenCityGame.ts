@@ -5,6 +5,7 @@ import {
   Color4,
   HavokPlugin,
   PhysicsCharacterController,
+  CharacterSupportedState,
   FollowCamera,
   SceneLoader,
   Mesh,
@@ -78,6 +79,7 @@ export class FallenCityGame {
         onRunStart: () => this.input.setRun(true),
         onRunEnd: () => this.input.setRun(false),
         onInteract: () => this.tryInteract(),
+        onJump: () => this.input.queueJump(),
       });
       this.ui.showGame(isTouchDevice());
       this.engine.runRenderLoop(this.tick);
@@ -207,6 +209,9 @@ export class FallenCityGame {
       dt, forwardFlat, support.averageSurfaceNormal, currentVelocity,
       support.averageSurfaceVelocity, desiredVelocity, Vector3.Up(),
     );
+    if (input.jumpPressed && support.supportedState === CharacterSupportedState.SUPPORTED) {
+      nextVelocity.y = 7.2;
+    }
     controller.setVelocity(nextVelocity);
     controller.integrate(dt, support, this.gravity);
     const position = controller.getPosition();
@@ -216,14 +221,19 @@ export class FallenCityGame {
       this.yaw = Math.atan2(desired.x, desired.z);
       this.playerRoot!.rotation.y = this.yaw;
     }
-    this.updateAnimation(input.run && desired.lengthSquared() > 0.002 ? "run" : desired.lengthSquared() > 0.002 ? "walk" : "idle");
+    const airborne = support.supportedState !== CharacterSupportedState.SUPPORTED || nextVelocity.y > 0.5;
+    const animation = airborne && this.animations.jump
+      ? "jump"
+      : input.run && desired.lengthSquared() > 0.002 ? "run"
+      : desired.lengthSquared() > 0.002 ? "walk" : "idle";
+    this.updateAnimation(animation);
   }
 
   private updateAnimation(name: keyof AnimSet): void {
     const next = this.animations[name];
     if (!next || next === this.activeAnimation) return;
     this.activeAnimation?.stop();
-    next.start(true, name === "run" ? 1.12 : 1, next.from, next.to, false);
+    next.start(name !== "jump", name === "run" ? 1.12 : 1, next.from, next.to, false);
     this.activeAnimation = next;
   }
 
