@@ -40,7 +40,7 @@ export class FallenCityGame {
   private animations: AnimSet = {};
   private activeAnimation?: AnimationGroup;
   private disposed = false;
-  private pageHidden = false;
+  private pageHidden = document.hidden;
   private readonly gravity = new Vector3(0, -18, 0);
   private yaw = 0;
   private spawnPosition = Vector3.Zero();
@@ -58,6 +58,9 @@ export class FallenCityGame {
     this.scene.clearColor = new Color4(0.035, 0.055, 0.075, 1);
     this.scene.collisionsEnabled = true;
     this.scene.skipPointerMovePicking = true;
+    // Track visibility from construction so a tab hidden during asset loading
+    // never starts an unnecessary render loop when loading completes.
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
   }
 
   async start(): Promise<void> {
@@ -84,9 +87,8 @@ export class FallenCityGame {
         onJump: () => this.input.queueJump(),
       });
       this.ui.showGame(isTouchDevice());
-      this.engine.runRenderLoop(this.tick);
+      if (!this.pageHidden) this.engine.runRenderLoop(this.tick);
       window.addEventListener("resize", this.resize);
-      document.addEventListener("visibilitychange", this.onVisibilityChange);
       this.ui.setLoading("District ready.", 100);
       this.ui.hideLoading();
     } catch (error) {
