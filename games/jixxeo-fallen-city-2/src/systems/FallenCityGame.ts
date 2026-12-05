@@ -247,7 +247,11 @@ export class FallenCityGame {
     this.ui.toast("No nearby interaction");
   }
 
-  private pause(): void { this.engine.stopRenderLoop(this.tick); this.ui.showPause(); }
+  private pause(): void {
+    this.input.reset();
+    this.engine.stopRenderLoop(this.tick);
+    this.ui.showPause();
+  }
   private resume(): void {
     this.lastFrame = performance.now();
     this.ui.hidePause();
