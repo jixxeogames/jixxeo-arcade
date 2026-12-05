@@ -49,6 +49,15 @@ export class InputController {
   setRun(value: boolean): void { this.run = value; }
   queueJump(): void { this.jumpQueued = true; }
 
+  reset(): void {
+    this.keys.clear();
+    this.move.set(0, 0);
+    this.run = false;
+    this.jumpQueued = false;
+    this.pointerId = null;
+    this.resetStick();
+  }
+
   private stopPointerBubble = (event: PointerEvent): void => { event.stopPropagation(); };
 
   private onStickDown = (event: PointerEvent): void => {
