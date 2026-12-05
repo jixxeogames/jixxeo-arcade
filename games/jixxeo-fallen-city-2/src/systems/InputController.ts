@@ -25,6 +25,10 @@ export class InputController {
     window.addEventListener("blur", this.blur);
     this.stick = document.querySelector("#move-stick") ?? undefined;
     this.knob = document.querySelector("#stick-knob") ?? undefined;
+    this.stick?.addEventListener("pointerdown", this.stopPointerBubble);
+    this.stick?.addEventListener("pointermove", this.stopPointerBubble);
+    this.stick?.addEventListener("pointerup", this.stopPointerBubble);
+    this.stick?.addEventListener("pointercancel", this.stopPointerBubble);
     this.stick?.addEventListener("pointerdown", this.onStickDown);
     this.stick?.addEventListener("pointermove", this.onStickMove);
     this.stick?.addEventListener("pointerup", this.onStickUp);
@@ -44,6 +48,8 @@ export class InputController {
 
   setRun(value: boolean): void { this.run = value; }
   queueJump(): void { this.jumpQueued = true; }
+
+  private stopPointerBubble = (event: PointerEvent): void => { event.stopPropagation(); };
 
   private onStickDown = (event: PointerEvent): void => {
     if (this.pointerId !== null) return;
@@ -76,6 +82,10 @@ export class InputController {
     window.removeEventListener("keydown", this.keyDown);
     window.removeEventListener("keyup", this.keyUp);
     window.removeEventListener("blur", this.blur);
+    this.stick?.removeEventListener("pointerdown", this.stopPointerBubble);
+    this.stick?.removeEventListener("pointermove", this.stopPointerBubble);
+    this.stick?.removeEventListener("pointerup", this.stopPointerBubble);
+    this.stick?.removeEventListener("pointercancel", this.stopPointerBubble);
     this.stick?.removeEventListener("pointerdown", this.onStickDown);
     this.stick?.removeEventListener("pointermove", this.onStickMove);
     this.stick?.removeEventListener("pointerup", this.onStickUp);
