@@ -16,5 +16,15 @@ jobs:
           node-version: 22
       - name: Check Worker JavaScript syntax
         run: node --check worker.js
-
-# Syntax validation for the membership feature branch.
+      - name: Smoke-test deployed membership preview
+        env:
+          PREVIEW_URL: https://feature-paypal-membership-gate-wispy-unit-fa6c.jixxeoapp.workers.dev
+        run: |
+          set -euo pipefail
+          page="$(curl --fail --silent --show-error "$PREVIEW_URL/")"
+          echo "$page" | grep -q "UNLOCK THE"
+          status="$(curl --fail --silent --show-error "$PREVIEW_URL/api/membership/status")"
+          echo "$status" | grep -q '"active":false'
+          code="$(curl --silent --output /tmp/membership-config.json --write-out '%{http_code}' "$PREVIEW_URL/api/membership/config")"
+          test "$code" = "503"
+          echo "Preview gate renders, status API responds, and live checkout remains safely disabled."
