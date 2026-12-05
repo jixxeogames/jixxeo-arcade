@@ -50,6 +50,9 @@ export class InputController {
   queueJump(): void { this.jumpQueued = true; }
 
   reset(): void {
+    if (this.pointerId !== null && this.stick?.hasPointerCapture(this.pointerId)) {
+      this.stick.releasePointerCapture(this.pointerId);
+    }
     this.keys.clear();
     this.move.set(0, 0);
     this.run = false;
