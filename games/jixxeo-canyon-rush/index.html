@@ -43,7 +43,7 @@ button:disabled{opacity:.35}
   <p>Push through a wild canyon route. Dodge rockfalls, collect Jixxeo energy, survive the weather and beat your best distance.</p>
   <div class="actions"><button class="primary" id="start">START DRIVE</button><button id="garage">GARAGE</button><button id="levels">ROUTES</button></div>
   <p class="small">Mobile: use the on-screen controls · Desktop: WASD / arrows · Space = boost · C = camera</p>
-  <p class="small">Graphics automatically adjust to your device. Headphones recommended.</p>
+  <p class="small">Detailed 3D vehicle · scanned rock textures · cinematic lighting. Graphics adapt to your device.</p>
  </section>
  <section class="panel" id="garagePanel" hidden>
   <h1>VEHICLE <span>GARAGE</span></h1><p>Choose your canyon machine. Earn distance to unlock the fleet.</p><div id="garageList"></div><div class="actions"><button id="garageBack">BACK</button></div>
@@ -56,40 +56,59 @@ button:disabled{opacity:.35}
  </section>
 </div>
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/loaders/babylonjs.loaders.min.js"></script>
 <script>
 (()=> {
 const canvas=document.getElementById('renderCanvas');
 if(!window.BABYLON){document.getElementById('menu').innerHTML='<h1>3D ENGINE <span>UNAVAILABLE</span></h1><p>Please reload when your internet connection is available.</p>';return;}
 const B= BABYLON, engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true,antialias:true});
-engine.setHardwareScalingLevel(Math.min(1.6,Math.max(1,window.devicePixelRatio||1)));
-const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.68,.78,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0028;scene.fogColor=new B.Color3(.55,.68,.72);
+const mobileDevice=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);engine.setHardwareScalingLevel(mobileDevice?1.28:Math.min(1.08,window.devicePixelRatio||1));
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.56,.69,.77,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0022;scene.fogColor=new B.Color3(.59,.68,.72);scene.environmentTexture=B.CubeTexture.CreateFromPrefilteredData('https://assets.babylonjs.com/environments/environmentSpecular.env',scene);scene.environmentIntensity=mobileDevice?.68:.9;scene.imageProcessingConfiguration.toneMappingEnabled=true;scene.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;scene.imageProcessingConfiguration.exposure=1.05;scene.imageProcessingConfiguration.contrast=1.12;
 const camera=new B.FollowCamera('follow',new B.Vector3(0,5,-12),scene);camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=10;camera.lowerRadiusLimit=9;camera.upperRadiusLimit=19;camera.attachControl(canvas,true);scene.activeCamera=camera;
 const hemi=new B.HemisphericLight('skyLight',new B.Vector3(0,1,0),scene);hemi.intensity=.72;hemi.groundColor=new B.Color3(.18,.16,.14);
 const sun=new B.DirectionalLight('sun',new B.Vector3(-.45,-1,.35),scene);sun.position=new B.Vector3(30,55,-20);sun.intensity=1.55;
 const shadow=new B.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=18;
 const mat=(name,color,rough=.8,metal=0)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m;};
-const rockMat=mat('sun baked sandstone','#9b7253',.96),rockDark=mat('shadow sandstone','#59483d',1),roadMat=mat('packed dirt','#51483d',.98),roadEdge=mat('gravel','#82705a',1),tireMat=mat('rubber','#171a1b',.95),glassMat=mat('smoked glass','#1b3945',.18,.65),metalMat=mat('brushed metal','#77848a',.32,.75),whiteMat=mat('paint pearl','#d6e0e2',.28,.38),cyanMat=mat('Jixxeo cyan','#00dff2',.22,.45),glowMat=new B.StandardMaterial('energy glow',scene);glowMat.emissiveColor=new B.Color3(.05,.9,1);glowMat.diffuseColor=new B.Color3(.02,.4,.5);
+const rockMat=mat('phot scanned canyon stone','#9b7253',.96),rockDark=mat('canyon shadow stone','#59483d',1),roadMat=mat('phot scanned gravel road','#51483d',.98),roadEdge=mat('roadside gravel','#82705a',1),tireMat=mat('all terrain rubber','#171a1b',.95),glassMat=mat('smoked glass','#1b3945',.18,.65),metalMat=mat('brushed metal','#77848a',.32,.75),whiteMat=mat('paint pearl','#d6e0e2',.28,.38),cyanMat=mat('Jixxeo cyan','#00dff2',.22,.45),glowMat=new B.StandardMaterial('energy glow',scene);glowMat.emissiveColor=new B.Color3(.05,.9,1);glowMat.diffuseColor=new B.Color3(.02,.4,.5);
+const textureRoot='https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rocks_ground_01/';
+function pbrTexture(file,u,v){const t=new B.Texture(textureRoot+file,scene,false,false,B.Texture.TRILINEAR_SAMPLINGMODE,()=>{},()=>console.warn('Texture unavailable:',file));t.wrapU=B.Texture.WRAP_ADDRESSMODE;t.wrapV=B.Texture.WRAP_ADDRESSMODE;t.uScale=u;t.vScale=v;return t;}
+const roadAlbedo=pbrTexture('rocks_ground_01_diff_2k.jpg',5,44),roadNormal=pbrTexture('rocks_ground_01_nor_gl_2k.jpg',5,44),roadRough=pbrTexture('rocks_ground_01_rough_2k.jpg',5,44);roadMat.albedoTexture=roadAlbedo;roadMat.bumpTexture=roadNormal;roadMat.roughnessTexture=roadRough;roadMat.useRoughnessFromMetallicTextureAlpha=false;
+const cliffAlbedo=pbrTexture('rocks_ground_01_diff_2k.jpg',2.5,2.5),cliffNormal=pbrTexture('rocks_ground_01_nor_gl_2k.jpg',2.5,2.5);rockMat.albedoTexture=cliffAlbedo;rockMat.bumpTexture=cliffNormal;rockDark.albedoTexture=cliffAlbedo;rockDark.bumpTexture=cliffNormal;
 const ground=B.MeshBuilder.CreateGround('canyon floor',{width:260,height:1000,subdivisions:60},scene);ground.position.z=360;ground.material=rockDark;ground.receiveShadows=true;
 function makeRoad(){const pts=[];for(let i=0;i<=120;i++){const z=i*9-20;const x=Math.sin(i*.055)*7+Math.sin(i*.019)*4;pts.push({x,z});}const left=[],right=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l;left.push(new B.Vector3(pts[i].x+nx*6,.08,pts[i].z+nz*6));right.push(new B.Vector3(pts[i].x-nx*6,.08,pts[i].z-nz*6));}const mesh=B.MeshBuilder.CreateRibbon('winding canyon road',{pathArray:[left,right],sideOrientation:B.Mesh.DOUBLESIDE},scene);mesh.material=roadMat;mesh.receiveShadows=true;return pts;}
 const path=makeRoad();
 function roadX(z){const i=Math.max(0,Math.min(path.length-2,Math.floor((z+20)/9)));const t=Math.max(0,Math.min(1,((z+20)/9)-i));return path[i].x+(path[i+1].x-path[i].x)*t;}
-function makeMountain(x,z,scale,seed){const m=B.MeshBuilder.CreatePolyhedron('eroded canyon spire',{type:1,size:1},scene);m.position.set(x,scale*.38,z);m.scaling.set(scale*(.75+(seed%3)*.15),scale*(1.3+(seed%4)*.12),scale*(.8+(seed%5)*.1));m.rotation.y=seed*1.71;m.material=seed%3===0?rockDark:rockMat;m.receiveShadows=true;return m;}
+function makeMountain(x,z,scale,seed){const m=B.MeshBuilder.CreateIcoSphere('weathered canyon cliff',{radius:1,subdivisions:3},scene);const p=m.getVerticesData(B.VertexBuffer.PositionKind);for(let j=0;j<p.length;j+=3){const n=Math.sin((j+1)*(seed+1)*.017)*.055+Math.cos((j+3)*(seed+2)*.011)*.035;p[j]*=1+n;p[j+1]*=1+n*.7;p[j+2]*=1-n*.4;}m.updateVerticesData(B.VertexBuffer.PositionKind,p);m.position.set(x,scale*.38,z);m.scaling.set(scale*(.75+(seed%3)*.15),scale*(1.3+(seed%4)*.12),scale*(.8+(seed%5)*.1));m.rotation.y=seed*1.71;m.material=seed%3===0?rockDark:rockMat;m.receiveShadows=true;return m;}
 for(let i=0;i<110;i++){const z=i*11-25;const center=roadX(z);makeMountain(center-28-(i%5)*3,z,12+(i%7)*3,i+1);makeMountain(center+30+(i%4)*4,z+4,14+(i%6)*3,i+4);}
-function makeRock(z,side){const m=B.MeshBuilder.CreatePolyhedron('roadside boulder',{type:1,size:1},scene);m.position.set(roadX(z)+side*(9+Math.random()*7),.8+Math.random()*1.5,z);m.scaling.set(1.1+Math.random()*2,1+Math.random()*2,1.1+Math.random()*2);m.rotation.set(Math.random(),Math.random()*3,Math.random());m.material=Math.random()>.5?rockMat:rockDark;m.receiveShadows=true;return m;}
+function makeRock(z,side){const m=B.MeshBuilder.CreateIcoSphere('weathered roadside boulder',{radius:1,subdivisions:2},scene);m.position.set(roadX(z)+side*(9+Math.random()*7),.8+Math.random()*1.5,z);m.scaling.set(1.1+Math.random()*2,1+Math.random()*2,1.1+Math.random()*2);m.rotation.set(Math.random(),Math.random()*3,Math.random());m.material=Math.random()>.5?rockMat:rockDark;m.receiveShadows=true;return m;}
 for(let i=0;i<95;i++)makeRock(i*10+Math.random()*6,Math.random()>.5?1:-1);
 const laneMarks=[];for(let i=0;i<65;i++){const z=i*16+8;const x=roadX(z);const mark=B.MeshBuilder.CreateBox('road marker',{width:.18,height:.035,depth:4},scene);mark.position.set(x,.12,z);mark.material=roadEdge;laneMarks.push(mark);}
-function createCar(colorHex){const root=new B.TransformNode('vehicle',scene);const paint=mat('vehicle paint '+colorHex,colorHex,.25,.52);const body=B.MeshBuilder.CreateBox('sculpted SUV body',{width:2.35,height:.72,depth:4.35},scene);body.parent=root;body.position.y=.95;body.material=paint;body.receiveShadows=true;
-const hood=B.MeshBuilder.CreateBox('raised hood',{width:2.2,height:.28,depth:1.35},scene);hood.parent=root;hood.position.set(0,1.35,1.22);hood.material=paint;
-const cabin=B.MeshBuilder.CreateBox('armored cabin',{width:1.72,height:.95,depth:2.05},scene);cabin.parent=root;cabin.position.set(0,1.73,-.28);cabin.material=glassMat;
-const roof=B.MeshBuilder.CreateBox('roof panel',{width:1.78,height:.16,depth:1.9},scene);roof.parent=root;roof.position.set(0,2.23,-.28);roof.material=paint;
-const bumper=B.MeshBuilder.CreateBox('front bumper',{width:2.45,height:.22,depth:.25},scene);bumper.parent=root;bumper.position.set(0,.65,2.18);bumper.material=metalMat;
-const grille=B.MeshBuilder.CreateBox('front grille',{width:.85,height:.27,depth:.04},scene);grille.parent=root;grille.position.set(0,1.02,2.41);grille.material=tireMat;
-const stripe=B.MeshBuilder.CreateBox('Jixxeo hood stripe',{width:.19,height:.035,depth:1.7},scene);stripe.parent=root;stripe.position.set(0,1.505,1.15);stripe.material=cyanMat;
-for(const x of [-.82,.82]){const lamp=B.MeshBuilder.CreateBox('LED headlight',{width:.45,height:.2,depth:.07},scene);lamp.parent=root;lamp.position.set(x,1.24,2.4);const lm=new B.StandardMaterial('lamp',scene);lm.emissiveColor=new B.Color3(.7,.95,1);lamp.material=lm;}
-const wheels=[];for(const x of [-1.22,1.22])for(const z of [-1.45,1.48]){const wheel=B.MeshBuilder.CreateCylinder('all terrain tire',{diameter:1.05,height:.42,tessellation:20},scene);wheel.parent=root;wheel.rotation.z=Math.PI/2;wheel.position.set(x,.58,z);wheel.material=tireMat;const hub=B.MeshBuilder.CreateCylinder('alloy wheel hub',{diameter:.48,height:.44,tessellation:12},scene);hub.parent=root;hub.rotation.z=Math.PI/2;hub.position.set(x,.58,z);hub.material=metalMat;wheels.push(wheel);}
-const light=new B.PointLight('headlamp glow',new B.Vector3(0,1.1,3.4),scene);light.parent=root;light.intensity=1.1;light.range=24;light.diffuse=new B.Color3(.45,.85,1);
-const shadowBody=B.MeshBuilder.CreateBox('vehicle shadow',{width:2.4,height:.05,depth:4.4},scene);shadowBody.parent=root;shadowBody.position.y=.12;const sm=new B.StandardMaterial('shadow',scene);sm.diffuseColor=new B.Color3(.02,.025,.03);sm.alpha=.4;shadowBody.material=sm;
-return {root,wheels,paint,body,cabin,hood,light};}
+function createCar(colorHex){
+ const root=new B.TransformNode('vehicle',scene),fallback=[],wheels=[];
+ const paint=mat('vehicle paint '+colorHex,colorHex,.25,.52);
+ const add=(mesh)=>{mesh.parent=root;fallback.push(mesh);return mesh;};
+ const body=add(B.MeshBuilder.CreateBox('temporary vehicle fallback',{width:2.35,height:.72,depth:4.35},scene));body.position.y=.95;body.material=paint;body.receiveShadows=true;
+ const hood=add(B.MeshBuilder.CreateBox('fallback hood',{width:2.2,height:.28,depth:1.35},scene));hood.position.set(0,1.35,1.22);hood.material=paint;
+ const cabin=add(B.MeshBuilder.CreateBox('fallback cabin',{width:1.72,height:.95,depth:2.05},scene));cabin.position.set(0,1.73,-.28);cabin.material=glassMat;
+ const roof=add(B.MeshBuilder.CreateBox('fallback roof',{width:1.78,height:.16,depth:1.9},scene));roof.position.set(0,2.23,-.28);roof.material=paint;
+ const bumper=add(B.MeshBuilder.CreateBox('fallback bumper',{width:2.45,height:.22,depth:.25},scene));bumper.position.set(0,.65,2.18);bumper.material=metalMat;
+ const grille=add(B.MeshBuilder.CreateBox('fallback grille',{width:.85,height:.27,depth:.04},scene));grille.position.set(0,1.02,2.41);grille.material=tireMat;
+ const stripe=add(B.MeshBuilder.CreateBox('fallback Jixxeo stripe',{width:.19,height:.035,depth:1.7},scene));stripe.position.set(0,1.505,1.15);stripe.material=cyanMat;
+ for(const x of [-.82,.82]){const lamp=add(B.MeshBuilder.CreateBox('fallback LED headlight',{width:.45,height:.2,depth:.07},scene));lamp.position.set(x,1.24,2.4);const lm=new B.StandardMaterial('fallback lamp',scene);lm.emissiveColor=new B.Color3(.7,.95,1);lamp.material=lm;}
+ for(const x of [-1.22,1.22])for(const z of [-1.45,1.48]){const wheel=add(B.MeshBuilder.CreateCylinder('fallback all terrain tire',{diameter:1.05,height:.42,tessellation:20},scene));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.58,z);wheel.material=tireMat;const hub=add(B.MeshBuilder.CreateCylinder('fallback alloy hub',{diameter:.48,height:.44,tessellation:12},scene));hub.rotation.z=Math.PI/2;hub.position.set(x,.58,z);hub.material=metalMat;wheels.push(wheel);}
+ const light=new B.PointLight('headlamp glow',new B.Vector3(0,1.1,3.4),scene);light.parent=root;light.intensity=1.1;light.range=24;light.diffuse=new B.Color3(.45,.85,1);
+ const shadowBody=add(B.MeshBuilder.CreateBox('vehicle ground shadow',{width:2.4,height:.05,depth:4.4},scene));shadowBody.position.y=.12;const sm=new B.StandardMaterial('vehicle shadow',scene);sm.diffuseColor=new B.Color3(.02,.025,.03);sm.alpha=.4;shadowBody.material=sm;
+ const result={root,wheels,paint,body,cabin,hood,light,imported:false,materials:[paint],materialBases:[paint.albedoColor.clone()]};
+ const modelUrl='https://cdn.mint.gg/owned-artifacts/29ad26342be10125ac1ea2c995a937df3d8978792d364243e13b871a6cad5b56';
+ if(B.SceneLoader&&B.SceneLoader.ImportMeshAsync){B.SceneLoader.ImportMeshAsync(null,'https://cdn.mint.gg/owned-artifacts/','29ad26342be10125ac1ea2c995a937df3d8978792d364243e13b871a6cad5b56',scene,undefined,'.glb').then(data=>{
+   if(root.isDisposed()){data.meshes.forEach(m=>m.dispose());return;}
+   const modelRoot=new B.TransformNode('CC0 detailed off road SUV',scene);modelRoot.parent=root;modelRoot.rotation.y=Math.PI;modelRoot.scaling.setAll(2.12);
+   const loaded=data.meshes.filter(m=>m instanceof B.Mesh&&m.getTotalVertices()>0);
+   loaded.forEach(m=>{m.parent=modelRoot;m.isPickable=false;m.receiveShadows=true;shadow.addShadowCaster(m);});
+   if(loaded.length){fallback.forEach(m=>m.dispose());result.body=loaded[0];result.wheels=[];result.materials=[...new Set(loaded.map(m=>m.material).filter(Boolean))];result.materialBases=result.materials.map(m=>m.albedoColor?.clone?.()||new B.Color3(1,1,1));result.imported=true;toast('DETAILED 3D OFF-ROAD SUV READY');}
+ }).catch(err=>console.warn('Free CC0 vehicle model did not load; using built-in fallback.',err));}
+ return result;
+}
 const vehicles=[{name:'CANYON XR',color:'#d6e0e2',unlock:0,power:1,handling:1},{name:'DUST VIPER',color:'#d94b2c',unlock:250,power:1.15,handling:1.05},{name:'NIGHT FALCON',color:'#273d55',unlock:550,power:1.3,handling:1.12},{name:'JX RALLY PRO',color:'#c3a52e',unlock:900,power:1.5,handling:1.2}];
 let selected=0,car=createCar(vehicles[0].color);car.root.position.set(0,0,0);camera.lockedTarget=car.body;let running=false,paused=false,speed=0,steer=0,distance=0,damage=0,boost=100,route=0,weather='clear',cameraMode=0,obstacles=[],pickups=[],roadObjects=[],score=0,lastFrame=0,keys={},touch={left:false,right:false,brake:false,boost:false},best=Number(localStorage.getItem('jcr-best')||0),audio=null,engineOsc=null;
 const $=id=>document.getElementById(id);const panels=['menu','garagePanel','routePanel','resultPanel'];function showPanel(id){panels.forEach(p=>$(p).hidden=p!==id);$('hud').style.pointerEvents=id==='menu'||id==='garagePanel'||id==='routePanel'||id==='resultPanel'?'auto':'none';}
@@ -104,7 +123,7 @@ function setWeather(){weather=route===2?'storm':route===1?'rain':'clear';scene.f
 function resetRun(){speed=0;steer=0;distance=0;damage=0;boost=100;score=0;car.root.position.set(roadX(0),0,0);car.root.rotation.set(0,0,0);spawnWorld();setWeather();$('speed').textContent='0';$('distance').textContent='0';$('damage').textContent='0%';$('damageFill').style.width='0%';}
 function startRun(){clearWeather();soundStart();audio?.resume();resetRun();running=true;renderWeather();showPanel('');$('controls').style.display=innerWidth<800?'flex':'none';toast('GO! COLLECT ENERGY');}
 function finishRun(){running=false;best=Math.max(best,Math.floor(distance));localStorage.setItem('jcr-best',best);$('resultTitle').innerHTML=damage>=100?'WRECKED <span>OUT</span>':'NICE <span>RUN</span>';$('resultText').textContent='Distance: '+Math.floor(distance)+' m · Energy: '+score+' · Best: '+best+' m';showPanel('resultPanel');}
-function hit(){damage=Math.min(100,damage+18);const base=B.Color3.FromHexString(vehicles[selected].color);car.paint.albedoColor=B.Color3.Lerp(base,new B.Color3(.22,.18,.16),damage/100);speed*=.48;blip(100,.2);toast('IMPACT! VEHICLE DAMAGED');if(damage>=100)finishRun();}
+function hit(){damage=Math.min(100,damage+18);const worn=new B.Color3(.22,.18,.16);if(car.imported&&car.materials){car.materials.forEach((m,i)=>{if(m.albedoColor)m.albedoColor=B.Color3.Lerp(car.materialBases[i]||new B.Color3(1,1,1),worn,damage/100);});}else{const base=B.Color3.FromHexString(vehicles[selected].color);car.paint.albedoColor=B.Color3.Lerp(base,worn,damage/100);}speed*=.48;blip(100,.2);toast('IMPACT! VEHICLE DAMAGED');if(damage>=100)finishRun();}
 function setControl(id,key){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();touch[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>touch[key]=false));}
 setControl('left','left');setControl('right','right');setControl('brake','brake');setControl('gas','gas');setControl('boost','boost');
 window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c'){cameraMode=(cameraMode+1)%2;camera.radius=cameraMode?4.5:13;camera.heightOffset=cameraMode?2.1:5;camera.rotationOffset=cameraMode?180:180;toast(cameraMode?'CLOSE CAMERA':'CHASE CAMERA');}});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
