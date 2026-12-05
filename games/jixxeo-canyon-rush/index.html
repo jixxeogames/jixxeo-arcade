@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07121b"><title>JIXXEO CANYON RUSH</title>
+<style>
+:root{color-scheme:dark;--cyan:#00eaff;--lime:#baff32;--panel:#07141de8}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07121b;color:#f4fbff;font-family:Arial,Helvetica,sans-serif;touch-action:none}
+#renderCanvas{width:100%;height:100%;display:block;outline:0}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-weight:1000;letter-spacing:1.5px;color:white;text-shadow:0 0 18px #00dfff;font-size:clamp(15px,3vw,22px)}.brand span{color:var(--cyan)}
+.pills{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.pill{border:1px solid #00dfff88;background:#06141bd9;border-radius:12px;padding:8px 11px;font-size:11px;font-weight:900;letter-spacing:.8px;box-shadow:0 0 14px #00dfff22}
+.pill b{color:var(--lime);font-size:14px}.panel{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 28px));max-height:88vh;overflow:auto;padding:24px;border:1px solid #00dfff88;border-radius:22px;background:linear-gradient(145deg,#081a26f5,#050b12f5);box-shadow:0 0 55px #00bde955, inset 0 0 30px #00dfff0b;text-align:center}
+.panel h1{margin:0 0 8px;font-size:clamp(30px,7vw,54px);line-height:.95;letter-spacing:-2px;text-shadow:0 0 24px #00cfff88}.panel h1 span{color:var(--cyan)}.panel p{color:#c2d3dc;line-height:1.55;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:18px}
+button{border:1px solid #00dfff88;background:#0a2733;color:#eaffff;border-radius:12px;padding:12px 16px;font-weight:900;letter-spacing:.5px;font-size:12px;cursor:pointer;touch-action:manipulation}
+button.primary{background:linear-gradient(100deg,#baff32,#6fe94b);color:#081407;border:0;box-shadow:0 0 20px #9dff4b66}
+button:disabled{opacity:.35}
+.small{font-size:11px!important;color:#90aab7!important}
+#toast{position:absolute;top:78px;left:50%;transform:translateX(-50%);padding:9px 13px;border-radius:10px;background:#06151beF;border:1px solid #00eaff88;font-size:12px;opacity:0;transition:opacity .2s}
+#controls{position:absolute;bottom:18px;left:14px;right:14px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+.pad{display:flex;gap:10px;pointer-events:auto}.control{width:68px;height:68px;border-radius:50%;font-size:24px;background:#071b28c9;border:1px solid #8eefff99;box-shadow:0 0 20px #00cfff33;user-select:none}
+#boost{width:78px;height:78px;border-color:#baff32;color:#d8ff8e}
+#garageList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.carChoice{padding:12px;text-align:left}.carChoice strong{display:block;color:var(--cyan);margin-bottom:4px}.carChoice small{color:#a8bdc7}
+#damageBar{height:7px;border-radius:8px;background:#243640;overflow:hidden;margin-top:5px;width:90px}#damageFill{height:100%;width:0;background:linear-gradient(90deg,#baff32,#ffb02e,#ff365e)}
+@media(min-width:800px){#controls{display:none!important}}@media(max-width:799px){#controls{display:flex}.top{top:9px;left:9px;right:9px}.pill{padding:7px 9px;font-size:10px}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<canvas id="renderCanvas"></canvas>
+<div id="hud">
+ <div class="top"><div class="brand">JIXXEO <span>/// CANYON RUSH</span></div><div class="pills"><div class="pill">SPEED <b id="speed">0</b> KM/H</div><div class="pill">DIST <b id="distance">0</b> M</div><div class="pill">DAMAGE <b id="damage">0%</b><div id="damageBar"><div id="damageFill"></div></div></div></div></div>
+ <div id="toast"></div>
+ <div id="controls">
+  <div class="pad"><button class="control" id="left">◀</button><button class="control" id="right">▶</button></div>
+  <div class="pad"><button class="control" id="brake">▼</button><button class="control" id="boost">⚡</button></div>
+ </div>
+ <section class="panel" id="menu">
+  <div class="small">A JIXXEO ORIGINAL 3D DRIVING EXPERIENCE</div>
+  <h1>CANYON <span>RUSH</span></h1>
+  <p>Push through a wild canyon route. Dodge rockfalls, collect Jixxeo energy, survive the weather and beat your best distance.</p>
+  <div class="actions"><button class="primary" id="start">START DRIVE</button><button id="garage">GARAGE</button><button id="levels">ROUTES</button></div>
+  <p class="small">Mobile: use the on-screen controls · Desktop: WASD / arrows · Space = boost · C = camera</p>
+  <p class="small">Graphics automatically adjust to your device. Headphones recommended.</p>
+ </section>
+ <section class="panel" id="garagePanel" hidden>
+  <h1>VEHICLE <span>GARAGE</span></h1><p>Choose your canyon machine. Earn distance to unlock the fleet.</p><div id="garageList"></div><div class="actions"><button id="garageBack">BACK</button></div>
+ </section>
+ <section class="panel" id="routePanel" hidden>
+  <h1>SELECT <span>ROUTE</span></h1><p>Each route adds hazards and tougher conditions.</p><div id="routeList" class="actions"></div><div class="actions"><button id="routeBack">BACK</button></div>
+ </section>
+ <section class="panel" id="resultPanel" hidden>
+  <div class="small">RUN COMPLETE</div><h1 id="resultTitle">NICE <span>RUN</span></h1><p id="resultText"></p><div class="actions"><button class="primary" id="again">DRIVE AGAIN</button><button id="resultGarage">GARAGE</button><button id="home">MAIN MENU</button></div>
+ </section>
+</div>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script>
+(()=> {
+const canvas=document.getElementById('renderCanvas');
+if(!window.BABYLON){document.getElementById('menu').innerHTML='<h1>3D ENGINE <span>UNAVAILABLE</span></h1><p>Please reload when your internet connection is available.</p>';return;}
+const B= BABYLON, engine=new B.Engine(canvas,true,{preserveDrawingBuffer:false,stencil:true,adaptToDeviceRatio:true,antialias:true});
+engine.setHardwareScalingLevel(Math.min(1.6,Math.max(1,window.devicePixelRatio||1)));
+const scene=new B.Scene(engine);scene.clearColor=new B.Color4(.48,.68,.78,1);scene.fogMode=B.Scene.FOGMODE_EXP2;scene.fogDensity=.0028;scene.fogColor=new B.Color3(.55,.68,.72);
+const camera=new B.FollowCamera('follow',new B.Vector3(0,5,-12),scene);camera.radius=13;camera.heightOffset=5;camera.rotationOffset=180;camera.cameraAcceleration=.045;camera.maxCameraSpeed=10;camera.lowerRadiusLimit=9;camera.upperRadiusLimit=19;camera.attachControl(canvas,true);scene.activeCamera=camera;
+const hemi=new B.HemisphericLight('skyLight',new B.Vector3(0,1,0),scene);hemi.intensity=.72;hemi.groundColor=new B.Color3(.18,.16,.14);
+const sun=new B.DirectionalLight('sun',new B.Vector3(-.45,-1,.35),scene);sun.position=new B.Vector3(30,55,-20);sun.intensity=1.55;
+const shadow=new B.ShadowGenerator(1024,sun);shadow.useBlurExponentialShadowMap=true;shadow.blurKernel=18;
+const mat=(name,color,rough=.8,metal=0)=>{const m=new B.PBRMaterial(name,scene);m.albedoColor=B.Color3.FromHexString(color);m.roughness=rough;m.metallic=metal;return m;};
+const rockMat=mat('sun baked sandstone','#9b7253',.96),rockDark=mat('shadow sandstone','#59483d',1),roadMat=mat('packed dirt','#51483d',.98),roadEdge=mat('gravel','#82705a',1),tireMat=mat('rubber','#171a1b',.95),glassMat=mat('smoked glass','#1b3945',.18,.65),metalMat=mat('brushed metal','#77848a',.32,.75),whiteMat=mat('paint pearl','#d6e0e2',.28,.38),cyanMat=mat('Jixxeo cyan','#00dff2',.22,.45),glowMat=new B.StandardMaterial('energy glow',scene);glowMat.emissiveColor=new B.Color3(.05,.9,1);glowMat.diffuseColor=new B.Color3(.02,.4,.5);
+const ground=B.MeshBuilder.CreateGround('canyon floor',{width:260,height:1000,subdivisions:60},scene);ground.position.z=360;ground.material=rockDark;ground.receiveShadows=true;
+function makeRoad(){const pts=[];for(let i=0;i<=120;i++){const z=i*9-20;const x=Math.sin(i*.055)*7+Math.sin(i*.019)*4;pts.push({x,z});}const left=[],right=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz),nx=-dz/l,nz=dx/l;left.push(new B.Vector3(pts[i].x+nx*6,.08,pts[i].z+nz*6));right.push(new B.Vector3(pts[i].x-nx*6,.08,pts[i].z-nz*6));}const mesh=B.MeshBuilder.CreateRibbon('winding canyon road',{pathArray:[left,right],sideOrientation:B.Mesh.DOUBLESIDE},scene);mesh.material=roadMat;mesh.receiveShadows=true;return pts;}
+const path=makeRoad();
+function roadX(z){const i=Math.max(0,Math.min(path.length-2,Math.floor((z+20)/9)));const t=Math.max(0,Math.min(1,((z+20)/9)-i));return path[i].x+(path[i+1].x-path[i].x)*t;}
+function makeMountain(x,z,scale,seed){const m=B.MeshBuilder.CreatePolyhedron('eroded canyon spire',{type:1,size:1},scene);m.position.set(x,scale*.38,z);m.scaling.set(scale*(.75+(seed%3)*.15),scale*(1.3+(seed%4)*.12),scale*(.8+(seed%5)*.1));m.rotation.y=seed*1.71;m.material=seed%3===0?rockDark:rockMat;m.receiveShadows=true;return m;}
+for(let i=0;i<110;i++){const z=i*11-25;const center=roadX(z);makeMountain(center-28-(i%5)*3,z,12+(i%7)*3,i+1);makeMountain(center+30+(i%4)*4,z+4,14+(i%6)*3,i+4);}
+function makeRock(z,side){const m=B.MeshBuilder.CreatePolyhedron('roadside boulder',{type:1,size:1},scene);m.position.set(roadX(z)+side*(9+Math.random()*7),.8+Math.random()*1.5,z);m.scaling.set(1.1+Math.random()*2,1+Math.random()*2,1.1+Math.random()*2);m.rotation.set(Math.random(),Math.random()*3,Math.random());m.material=Math.random()>.5?rockMat:rockDark;m.receiveShadows=true;return m;}
+for(let i=0;i<95;i++)makeRock(i*10+Math.random()*6,Math.random()>.5?1:-1);
+const laneMarks=[];for(let i=0;i<65;i++){const z=i*16+8;const x=roadX(z);const mark=B.MeshBuilder.CreateBox('road marker',{width:.18,height:.035,depth:4},scene);mark.position.set(x,.12,z);mark.material=roadEdge;laneMarks.push(mark);}
+function createCar(colorHex){const root=new B.TransformNode('vehicle',scene);const paint=mat('vehicle paint '+colorHex,colorHex,.25,.52);const body=B.MeshBuilder.CreateBox('sculpted SUV body',{width:2.35,height:.72,depth:4.35},scene);body.parent=root;body.position.y=.95;body.material=paint;body.receiveShadows=true;
+const hood=B.MeshBuilder.CreateBox('raised hood',{width:2.2,height:.28,depth:1.35},scene);hood.parent=root;hood.position.set(0,1.35,1.22);hood.material=paint;
+const cabin=B.MeshBuilder.CreateBox('armored cabin',{width:1.72,height:.95,depth:2.05},scene);cabin.parent=root;cabin.position.set(0,1.73,-.28);cabin.material=glassMat;
+const roof=B.MeshBuilder.CreateBox('roof panel',{width:1.78,height:.16,depth:1.9},scene);roof.parent=root;roof.position.set(0,2.23,-.28);roof.material=paint;
+const bumper=B.MeshBuilder.CreateBox('front bumper',{width:2.45,height:.22,depth:.25},scene);bumper.parent=root;bumper.position.set(0,.65,2.18);bumper.material=metalMat;
+const grille=B.MeshBuilder.CreateBox('front grille',{width:.85,height:.27,depth:.04},scene);grille.parent=root;grille.position.set(0,1.02,2.41);grille.material=tireMat;
+const stripe=B.MeshBuilder.CreateBox('Jixxeo hood stripe',{width:.19,height:.035,depth:1.7},scene);stripe.parent=root;stripe.position.set(0,1.505,1.15);stripe.material=cyanMat;
+for(const x of [-.82,.82]){const lamp=B.MeshBuilder.CreateBox('LED headlight',{width:.45,height:.2,depth:.07},scene);lamp.parent=root;lamp.position.set(x,1.24,2.4);const lm=new B.StandardMaterial('lamp',scene);lm.emissiveColor=new B.Color3(.7,.95,1);lamp.material=lm;}
+const wheels=[];for(const x of [-1.22,1.22])for(const z of [-1.45,1.48]){const wheel=B.MeshBuilder.CreateCylinder('all terrain tire',{diameter:1.05,height:.42,tessellation:20},scene);wheel.parent=root;wheel.rotation.z=Math.PI/2;wheel.position.set(x,.58,z);wheel.material=tireMat;const hub=B.MeshBuilder.CreateCylinder('alloy wheel hub',{diameter:.48,height:.44,tessellation:12},scene);hub.parent=root;hub.rotation.z=Math.PI/2;hub.position.set(x,.58,z);hub.material=metalMat;wheels.push(wheel);}
+const light=new B.PointLight('headlamp glow',new B.Vector3(0,1.1,3.4),scene);light.parent=root;light.intensity=1.1;light.range=24;light.diffuse=new B.Color3(.45,.85,1);
+const shadowBody=B.MeshBuilder.CreateBox('vehicle shadow',{width:2.4,height:.05,depth:4.4},scene);shadowBody.parent=root;shadowBody.position.y=.12;const sm=new B.StandardMaterial('shadow',scene);sm.diffuseColor=new B.Color3(.02,.025,.03);sm.alpha=.4;shadowBody.material=sm;
+return {root,wheels,paint,body,cabin,hood,light};}
+const vehicles=[{name:'CANYON XR',color:'#d6e0e2',unlock:0,power:1,handling:1},{name:'DUST VIPER',color:'#d94b2c',unlock:1200,power:1.15,handling:1.05},{name:'NIGHT FALCON',color:'#273d55',unlock:2800,power:1.3,handling:1.12},{name:'JX RALLY PRO',color:'#c3a52e',unlock:5200,power:1.5,handling:1.2}];
+let selected=0,car=createCar(vehicles[0].color);car.root.position.set(0,0,0);camera.lockedTarget=car.root;let running=false,paused=false,speed=0,steer=0,distance=0,damage=0,boost=100,route=0,weather='clear',cameraMode=0,obstacles=[],pickups=[],roadObjects=[],score=0,lastFrame=0,keys={},touch={left:false,right:false,brake:false,boost:false},best=Number(localStorage.getItem('jcr-best')||0),audio=null,engineOsc=null;
+const $=id=>document.getElementById(id);const panels=['menu','garagePanel','routePanel','resultPanel'];function showPanel(id){panels.forEach(p=>$(p).hidden=p!==id);$('hud').style.pointerEvents=id==='menu'||id==='garagePanel'||id==='routePanel'||id==='resultPanel'?'auto':'none';}
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,1400);}
+function soundStart(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)();engineOsc=audio.createOscillator();const gain=audio.createGain();engineOsc.type='sawtooth';engineOsc.frequency.value=55;gain.gain.value=.018;engineOsc.connect(gain).connect(audio.destination);engineOsc.start();}catch(e){}}
+function blip(freq=440,duration=.1){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=freq;o.connect(g).connect(audio.destination);g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.start();o.stop(audio.currentTime+duration);}
+function updateGarage(){const list=$('garageList');list.innerHTML='';vehicles.forEach((v,i)=>{const unlocked=best>=v.unlock;const b=document.createElement('button');b.className='carChoice';b.disabled=!unlocked;b.innerHTML='<strong>'+v.name+'</strong><small>'+ (unlocked?(selected===i?'SELECTED':'SELECT VEHICLE'):'Unlock at '+v.unlock+' m')+'</small>';b.onclick=()=>{selected=i;replaceCar();updateGarage();blip(640)};list.appendChild(b);});}
+function replaceCar(){const pos=car.root.position.clone();car.root.dispose();car=createCar(vehicles[selected].color);car.root.position.copyFrom(pos);camera.lockedTarget=car.root;}
+function updateRoutes(){const list=$('routeList');list.innerHTML='';['RED ROCK PASS','PINE SHADOWS','STORM RIDGE'].forEach((n,i)=>{const b=document.createElement('button');b.textContent=(i===0?'✓ ':'')+n+(i===1?' · 1200 M':i===2?' · 3000 M':'');b.disabled=i>0&&best<(i===1?1200:3000);b.onclick=()=>{route=i;showPanel('menu')};list.appendChild(b);});}
+function spawnWorld(){obstacles.forEach(x=>x.dispose());pickups.forEach(x=>x.dispose());obstacles=[];pickups=[];for(let i=0;i<45;i++){const z=35+i*19+Math.random()*8;const x=roadX(z)+(Math.random()>.5?1:-1)*(3+Math.random()*1.5);const rock=B.MeshBuilder.CreatePolyhedron('fallen boulder',{type:1,size:1},scene);rock.position.set(x,.8,z);rock.scaling.set(.7+Math.random()*.8,.8+Math.random()*.9,.8+Math.random());rock.material=rockMat;rock.receiveShadows=true;obstacles.push(rock);}for(let i=0;i<65;i++){const z=25+i*13+Math.random()*5;const x=roadX(z)+(Math.random()-.5)*7;const orb=B.MeshBuilder.CreateSphere('Jixxeo energy',{diameter:.72,segments:12},scene);orb.position.set(x,1.25,z);orb.material=glowMat;const ring=B.MeshBuilder.CreateTorus('energy ring',{diameter:1.05,thickness:.07},scene);ring.position.copyFrom(orb.position);ring.material=cyanMat;orb.metadata={ring};pickups.push(orb);}}
+function setWeather(){weather=route===2?'storm':route===1?'rain':'clear';scene.fogDensity=weather==='storm'?.006:weather==='rain'?.004:.0028;scene.fogColor=weather==='storm'?new B.Color3(.28,.36,.4):weather==='rain'?new B.Color3(.42,.53,.58):new B.Color3(.55,.68,.72);sun.intensity=weather==='storm'?.65:weather==='rain'?.95:1.55;toast(weather==='clear'?'CLEAR SKIES':weather.toUpperCase()+' CONDITIONS');}
+function resetRun(){speed=0;steer=0;distance=0;damage=0;boost=100;score=0;car.root.position.set(roadX(0),0,0);car.root.rotation.set(0,0,0);spawnWorld();setWeather();$('speed').textContent='0';$('distance').textContent='0';$('damage').textContent='0%';$('damageFill').style.width='0%';}
+function startRun(){soundStart();audio?.resume();resetRun();running=true;showPanel('');$('controls').style.display=innerWidth<800?'flex':'none';toast('GO! COLLECT ENERGY');}
+function finishRun(){running=false;best=Math.max(best,Math.floor(distance));localStorage.setItem('jcr-best',best);$('resultTitle').innerHTML=damage>=100?'WRECKED <span>OUT</span>':'NICE <span>RUN</span>';$('resultText').textContent='Distance: '+Math.floor(distance)+' m · Energy: '+score+' · Best: '+best+' m';showPanel('resultPanel');}
+function hit(){damage=Math.min(100,damage+18);speed*=.48;blip(100,.2);toast('IMPACT! VEHICLE DAMAGED');if(damage>=100)finishRun();}
+function setControl(id,key){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();touch[key]=true;el.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>touch[key]=false));}
+setControl('left','left');setControl('right','right');setControl('brake','brake');setControl('boost','boost');
+window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='c'){cameraMode=(cameraMode+1)%2;camera.radius=cameraMode?4.5:13;camera.heightOffset=cameraMode?2.1:5;camera.rotationOffset=cameraMode?180:180;toast(cameraMode?'CLOSE CAMERA':'CHASE CAMERA');}});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function update(dt){if(!running)return;const v=vehicles[selected];const left=keys.a||keys.arrowleft||touch.left,right=keys.d||keys.arrowright||touch.right,brake=keys.s||keys.arrowdown||touch.brake,accel=keys.w||keys.arrowup||(!brake),boosting=(keys[' ']||touch.boost)&&boost>0;
+const target=accel?Math.min(45*v.power, speed+1.5):speed;speed+=(target-speed)*Math.min(1,dt*1.5);if(brake)speed=Math.max(0,speed-dt*32);if(boosting){speed=Math.min(58*v.power,speed+dt*22);boost=Math.max(0,boost-dt*30);}else boost=Math.min(100,boost+dt*8);
+steer+=(right?1:left?-1:0-steer)*Math.min(1,dt*5);const lateral=steer*dt*(3.5+speed*.14)*v.handling;const nextZ=car.root.position.z+speed*dt*.55;const targetX=roadX(nextZ);car.root.position.x+=lateral+(targetX-car.root.position.x)*Math.min(1,dt*.45);car.root.position.z=nextZ;car.root.position.y=Math.sin(performance.now()*.012)*.035*(speed/35);car.root.rotation.y=steer*.17;car.root.rotation.z=-steer*.11;car.wheels.forEach(w=>w.rotation.x+=speed*dt*.16);
+distance+=speed*dt*.55;score=Math.floor(distance/10)+score*0;camera.lockedTarget=car.root;camera.position.y=5+Math.sin(performance.now()*.003)*.08;
+for(const o of obstacles){if(o.isDisposed())continue;const dz=o.position.z-car.root.position.z;if(dz< -4){o.dispose();continue;}if(Math.abs(dz)<2.1&&Math.abs(o.position.x-car.root.position.x)<2.05){o.dispose();hit();}}
+for(const p of pickups){if(p.isDisposed())continue;p.rotation.y+=dt*1.8;p.position.y=1.25+Math.sin(performance.now()*.004+p.position.z)*.18;p.metadata.ring.rotation.y+=dt*1.5;const dz=p.position.z-car.root.position.z;if(dz< -3){p.dispose();p.metadata.ring.dispose();continue;}if(Math.abs(dz)<2.1&&Math.abs(p.position.x-car.root.position.x)<2.1){p.dispose();p.metadata.ring.dispose();score+=100;boost=Math.min(100,boost+12);blip(880,.14);toast('+100 JIXXEO ENERGY');}}
+const offset=Math.abs(car.root.position.x-roadX(car.root.position.z));if(offset>6.5){speed=Math.max(8,speed-dt*10);if(offset>10&&Math.random()<dt*.5)hit();}
+if(engineOsc)engineOsc.frequency.setTargetAtTime(48+speed*2.2,audio.currentTime,.05);
+$('speed').textContent=Math.round(speed*2.1);$('distance').textContent=Math.floor(distance);$('damage').textContent=Math.round(damage)+'%';$('damageFill').style.width=damage+'%';
+if(distance>7000||car.root.position.z>path[path.length-2].z-15)finishRun();
+}
+function renderWeather(){if(weather==='clear')return;const rain=B.ParticleSystem?new B.ParticleSystem('rain',weather==='storm'?1200:650,scene):null;if(!rain)return;rain.particleTexture=new B.Texture('https://assets.babylonjs.com/textures/flare.png',scene);rain.emitter=car.root;rain.minEmitBox=new B.Vector3(-24,8,-24);rain.maxEmitBox=new B.Vector3(24,25,24);rain.color1=new B.Color4(.65,.8,.9,.6);rain.color2=new B.Color4(.8,.9,1,.5);rain.minSize=.025;rain.maxSize=.07;rain.minLifeTime=.35;rain.maxLifeTime=.8;rain.emitRate=weather==='storm'?900:450;rain.direction1=new B.Vector3(-1,-22,0);rain.direction2=new B.Vector3(1,-30,0);rain.gravity=new B.Vector3(0,-5,0);rain.start();scene.metadata={rain};}
+function clearWeather(){if(scene.metadata?.rain){scene.metadata.rain.dispose();scene.metadata.rain=null;}}
+$('start').onclick=startRun;$('again').onclick=startRun;$('home').onclick=()=>showPanel('menu');$('garage').onclick=()=>{updateGarage();showPanel('garagePanel')};$('garageBack').onclick=()=>showPanel('menu');$('resultGarage').onclick=()=>{updateGarage();showPanel('garagePanel')};$('levels').onclick=()=>{updateRoutes();showPanel('routePanel')};$('routeBack').onclick=()=>showPanel('menu');
+const originalStart=startRun;startRun=function(){clearWeather();originalStart();renderWeather();};
+window.addEventListener('resize',()=>{engine.resize();if(running)$('controls').style.display=innerWidth<800?'flex':'none';});
+showPanel('menu');updateGarage();updateRoutes();spawnWorld();
+engine.runRenderLoop(()=>{const now=performance.now(),dt=Math.min(.04,(now-lastFrame)/1000||.016);lastFrame=now;update(dt);scene.render();});
+})();
+</script>
+</body></html>
