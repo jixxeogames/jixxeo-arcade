@@ -8,7 +8,6 @@ import {
   FollowCamera,
   SceneLoader,
   Mesh,
-  AbstractMesh,
   AnimationGroup,
   PhysicsAggregate,
   PhysicsShapeType,
@@ -83,7 +82,7 @@ export class FallenCityGame {
         onInteract: () => this.tryInteract(),
       });
       this.ui.showGame(isTouchDevice());
-      this.engine.runRenderLoop(() => this.tick());
+      this.engine.runRenderLoop(this.tick);
       window.addEventListener("resize", this.resize);
       this.ui.setLoading("District ready.", 100);
       this.ui.hideLoading();
@@ -126,6 +125,8 @@ export class FallenCityGame {
       mesh.isPickable = true;
       const role = mesh.metadata?.role ?? mesh.metadata?.collision;
       if (role === "collision" || mesh.name.toLowerCase().startsWith("col_")) {
+        mesh.isVisible = false;
+        mesh.isPickable = false;
         new PhysicsAggregate(mesh, PhysicsShapeType.MESH, { mass: 0, restitution: 0, friction: 0.85 }, this.scene);
         colliderCount++;
       }
