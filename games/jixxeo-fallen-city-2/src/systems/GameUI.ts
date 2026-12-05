@@ -1,6 +1,6 @@
 type UIHooks = {
   onPause: () => void; onResume: () => void; onRestart: () => void;
-  onRunStart: () => void; onRunEnd: () => void; onInteract: () => void;
+  onRunStart: () => void; onRunEnd: () => void; onInteract: () => void; onJump: () => void;
 };
 
 export class GameUI {
@@ -38,6 +38,7 @@ export class GameUI {
     run.addEventListener("pointercancel", hooks.onRunEnd);
     run.addEventListener("pointerleave", hooks.onRunEnd);
     el("#interact-button").addEventListener("click", hooks.onInteract);
+    el("#jump-button").addEventListener("click", hooks.onJump);
   }
   showPause(): void { this.paused = true; this.pausePanel.classList.remove("hidden"); }
   hidePause(): void { this.paused = false; this.pausePanel.classList.add("hidden"); }
