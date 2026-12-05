@@ -40,6 +40,7 @@ export class FallenCityGame {
   private animations: AnimSet = {};
   private activeAnimation?: AnimationGroup;
   private disposed = false;
+  private pageHidden = false;
   private readonly gravity = new Vector3(0, -18, 0);
   private yaw = 0;
   private spawnPosition = Vector3.Zero();
@@ -85,6 +86,7 @@ export class FallenCityGame {
       this.ui.showGame(isTouchDevice());
       this.engine.runRenderLoop(this.tick);
       window.addEventListener("resize", this.resize);
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
       this.ui.setLoading("District ready.", 100);
       this.ui.hideLoading();
     } catch (error) {
@@ -244,12 +246,30 @@ export class FallenCityGame {
   }
 
   private pause(): void { this.engine.stopRenderLoop(this.tick); this.ui.showPause(); }
-  private resume(): void { this.lastFrame = performance.now(); this.ui.hidePause(); this.engine.runRenderLoop(this.tick); }
+  private resume(): void {
+    this.lastFrame = performance.now();
+    this.ui.hidePause();
+    if (!this.pageHidden) this.engine.runRenderLoop(this.tick);
+  }
   private resize = (): void => this.engine.resize();
+
+  private onVisibilityChange = (): void => {
+    this.pageHidden = document.hidden;
+    if (this.pageHidden) {
+      // Mobile browsers may throttle or suspend background tabs. Stop rendering
+      // and clear held inputs so movement/run cannot remain stuck on return.
+      this.engine.stopRenderLoop(this.tick);
+      this.input.reset();
+      return;
+    }
+    this.lastFrame = performance.now();
+    if (!this.ui.isPaused()) this.engine.runRenderLoop(this.tick);
+  };
 
   dispose(): void {
     this.disposed = true;
     window.removeEventListener("resize", this.resize);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
     this.input.dispose();
     this.characterController?.dispose();
     this.scene.dispose();
