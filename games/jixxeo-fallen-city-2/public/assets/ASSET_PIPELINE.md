@@ -15,7 +15,7 @@ The game runtime intentionally refuses to substitute primitive placeholder chara
 ### Player
 - `characters/player-survivor.glb`
 - Full humanoid mesh, clean UVs, PBR textures, named skeleton and correct real-world scale (about 1.8 m tall).
-- Animation groups must be named exactly: `Idle`, `Walk`, `Run`; `Jump` is optional.
+- Animation groups used by the current runtime must be named exactly: `Idle`, `Walk`, `Run`; `Jump` is optional but recommended. The art handoff should also include `Land` and `Interact` for the next gameplay milestone.
 - Apply transforms, export armature and mesh, include skinning, and verify root motion is disabled (movement is controller-driven).
 
 ## Blender export checklist
