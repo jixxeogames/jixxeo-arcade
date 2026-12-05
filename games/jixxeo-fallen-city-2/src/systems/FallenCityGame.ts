@@ -15,10 +15,6 @@ import {
   HemisphericLight,
   DirectionalLight,
   ShadowGenerator,
-  CubeTexture,
-  PBRMaterial,
-  StandardMaterial,
-  Texture,
 } from "@babylonjs/core";
 import HavokPhysics from "@babylonjs/havok";
 import "@babylonjs/loaders/glTF";
@@ -47,7 +43,6 @@ export class FallenCityGame {
   private havok?: HavokPlugin;
   private disposed = false;
   private readonly gravity = new Vector3(0, -18, 0);
-  private readonly moveVelocity = new Vector3();
   private yaw = 0;
   private lastFrame = performance.now();
 
@@ -127,7 +122,7 @@ export class FallenCityGame {
     if (!result.meshes.length) throw new Error("The city district GLB loaded without any meshes.");
     let colliderCount = 0;
     for (const mesh of result.meshes) {
-      if (!(mesh instanceof AbstractMesh) || mesh.name === "__root__") continue;
+      if (!(mesh instanceof Mesh) || mesh.name === "__root__") continue;
       mesh.isPickable = true;
       const role = mesh.metadata?.role ?? mesh.metadata?.collision;
       if (role === "collision" || mesh.name.toLowerCase().startsWith("col_")) {
