@@ -17,7 +17,7 @@ Babylon.js is the preferred browser engine for this project because it provides 
 **Core stack**
 - TypeScript + Vite for modular development and production builds.
 - Babylon.js for rendering, scene management, materials, cameras, animation and input.
-- Rapier 3D (WASM) for deterministic-feeling character/world physics and collision queries; validate mobile performance before locking the physics implementation.
+- Babylon.js Physics V2 with Havok WASM for character/world collision and physics. Babylon's supported PhysicsCharacterController is the preferred controller; verify WebAssembly SIMD support on the iOS browser support matrix.
 - glTF 2.0 / GLB as the runtime asset format.
 - Blender as the DCC pipeline for modeling, UVs, rigging, animation cleanup, LODs and export.
 - Cloudflare Worker for game/API delivery; Cloudflare D1 for player profiles, mission state and progression.
