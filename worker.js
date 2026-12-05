@@ -21,6 +21,7 @@ async function captureGameThumbnail(env,gameId,origin){
   const encoded=bytesToBase64(new Uint8Array(buffer));
   await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?) ON CONFLICT(game_id,file_path) DO UPDATE SET content=excluded.content,content_type=excluded.content_type")
     .bind(gameId,'__jixxeo_thumbnail.webp',encoded,'image/jpeg').run();
+  await env.DB.prepare("UPDATE games SET updated_at=CURRENT_TIMESTAMP WHERE id=?").bind(gameId).run();
   return {ok:true,thumbnailUrl:'/api/games/'+gameId+'/thumbnail',bytes:buffer.byteLength};
 }
 async function listGames(env,all=false){
