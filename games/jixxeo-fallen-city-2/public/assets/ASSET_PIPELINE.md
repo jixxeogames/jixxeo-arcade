@@ -7,7 +7,8 @@ The game runtime intentionally refuses to substitute primitive placeholder chara
 ### Environment
 - `environment/fallen-city-block.glb`
 - A handcrafted city block with authored PBR materials and UVs.
-- Include a Blender Empty exported as a glTF node named `player_spawn` at the character start position.\n- Include static collision meshes named `col_*` or tagged with glTF node extras/metadata `role: "collision"`.
+- Include a Blender Empty exported as a glTF node named `player_spawn` at the character start position.
+- Include static collision meshes named `col_*` or tagged with glTF node extras/metadata `role: "collision"`.
 - Separate render meshes from simplified collision meshes.
 - Include a compact residential/commercial street, sidewalks, road markings, street props, a safehouse frontage, and at least one accessible interior.
 - Target GLB with embedded textures. Prefer KTX2 for large texture sets after the pipeline is validated.
