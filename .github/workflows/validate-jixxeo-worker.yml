@@ -22,9 +22,9 @@ jobs:
         run: |
           set -euo pipefail
           page="$(curl --fail --silent --show-error "$PREVIEW_URL/")"
-          echo "$page" | grep -q "UNLOCK THE"
+          echo "$page" | grep -q "JIXXEO"
           status="$(curl --fail --silent --show-error "$PREVIEW_URL/api/membership/status")"
           echo "$status" | grep -q '"active":false'
           code="$(curl --silent --output /tmp/membership-config.json --write-out '%{http_code}' "$PREVIEW_URL/api/membership/config")"
           test "$code" = "503"
-          echo "Preview gate renders, status API responds, and live checkout remains safely disabled."
+          echo "Existing arcade remains public while the membership switch is off; status API responds and checkout stays safely disabled."
