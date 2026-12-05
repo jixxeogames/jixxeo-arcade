@@ -17,12 +17,12 @@ async function captureGameThumbnail(env,gameId,origin){
   if(!game)return {ok:false,error:'Game not found.'};
   if(game.type!=='external'||!game.url)return {ok:false,error:'Automatic screenshots are available for uploaded HTML/ZIP games and external HTTPS games.'};
   let target;try{target=new URL(game.url,origin);if(target.protocol!=='https:'&&target.origin!==new URL(origin).origin)throw Error('Only HTTPS game URLs can be captured.');}catch(e){return {ok:false,error:'The game URL is not valid for screenshot capture.'};}
-  const shot=await env.BROWSER.quickAction('screenshot',{url:target.href,gotoOptions:{waitUntil:'networkidle2',timeout:30000},waitForTimeout:1800,actionTimeout:45000,viewport:{width:1280,height:720,deviceScaleFactor:1},screenshotOptions:{type:'webp',quality:82,fullPage:false}});
+  const shot=await env.BROWSER.quickAction('screenshot',{url:target.href,gotoOptions:{waitUntil:'networkidle2',timeout:30000},waitForTimeout:1800,actionTimeout:45000,viewport:{width:1280,height:720,deviceScaleFactor:1},screenshotOptions:{type:'jpeg',quality:82,fullPage:false}});
   if(!shot||!shot.ok)throw Error('Browser Run could not render this game (HTTP '+(shot?.status||'unknown')+').');
   const buffer=await shot.arrayBuffer();if(buffer.byteLength<1000)throw Error('The game preview screenshot was empty.');if(buffer.byteLength>700000)throw Error('The screenshot is too large to save.');
   const encoded=bytesToBase64(new Uint8Array(buffer));
   await env.DB.prepare("INSERT INTO game_files(game_id,file_path,content,content_type) VALUES(?,?,?,?) ON CONFLICT(game_id,file_path) DO UPDATE SET content=excluded.content,content_type=excluded.content_type")
-    .bind(gameId,'__jixxeo_thumbnail.webp',encoded,'image/webp').run();
+    .bind(gameId,'__jixxeo_thumbnail.webp',encoded,'image/jpeg').run();
   return {ok:true,thumbnailUrl:'/api/games/'+gameId+'/thumbnail',bytes:buffer.byteLength};
 }
 async function listGames(env,all=false){
@@ -117,7 +117,7 @@ export default {async fetch(request,env){
   try{
     if(path.startsWith("/api/play/"))return await playFile(request,env,path);
     const thumbnailMatch=path.match(/^\/api\/games\/([a-z0-9_-]+)\/thumbnail$/);
-    if(thumbnailMatch&&request.method==="GET"){const row=await env.DB.prepare("SELECT content FROM game_files WHERE game_id=? AND file_path='__jixxeo_thumbnail.webp'").bind(thumbnailMatch[1]).first();if(!row)return bad("Thumbnail not found.",404);return new Response(base64ToBytes(row.content),{headers:{"content-type":"image/webp","cache-control":"public, max-age=3600","x-content-type-options":"nosniff"}})}
+    if(thumbnailMatch&&request.method==="GET"){const row=await env.DB.prepare("SELECT content FROM game_files WHERE game_id=? AND file_path='__jixxeo_thumbnail.webp'").bind(thumbnailMatch[1]).first();if(!row)return bad("Thumbnail not found.",404);return new Response(base64ToBytes(row.content),{headers:{"content-type":"image/jpeg","cache-control":"public, max-age=3600","x-content-type-options":"nosniff"}})}
     if(path==="/api/presence"&&request.method==="POST"){
       const body=await request.json(),sessionId=String(body.sessionId||"");
       if(!/^[a-zA-Z0-9_-]{8,80}$/.test(sessionId))return bad("Invalid live session.");
