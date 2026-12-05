@@ -2,6 +2,22 @@
 
 Status: researched candidates only. No asset has been downloaded, imported, approved, or added to the game yet. Each asset must be inspected in Blender, its current license saved with the project, and its visual fit reviewed before integration.
 
+## Recommended city environment foundation
+
+### Quaternius Downtown City MegaKit
+- Official page: https://quaternius.com/packs/downtowncitymegakit.html
+- The publisher describes 300+ modular Boston/NYC-style city pieces, seven pre-built example buildings, and optimized shared texture sets.
+- The publisher labels the pack CC0 and explicitly permits personal, educational, and commercial use.
+- Best use: source modular building facades, street pieces, and architectural components for the first city block. Art-direct, weather, retexture, and combine selected pieces into one coherent abandoned district.
+- Important limitation: the pack is a modular city construction kit, not a finished ruined-city level. Add custom damage, debris, vegetation, abandoned vehicles, signs, lighting, collision, and a strong landmark. Verify the exact contents and license file in the downloaded archive before use.
+
+### Quaternius Zombie Apocalypse Kit
+- Official page: https://quaternius.com/packs/zombieapocalypsekit.html
+- The publisher describes 60 models, including four playable characters, four enemies, two dogs, environmental/vehicle models, and 20 animations per playable character.
+- The publisher labels the pack CC0 and permits personal and commercial use.
+- Best use: evaluate selected environmental props, vehicles, NPC/enemy references, and animation clips as optional ingredients for the vertical slice.
+- Important limitation: do not substitute its stock characters for the designed Jixxeo hero without customization and visual approval. Confirm rig compatibility, animation names, texture quality, and current archive contents before integration.
+
 ## Recommended character foundation
 
 ### Quaternius Universal Base Characters
@@ -33,9 +49,14 @@ Status: researched candidates only. No asset has been downloaded, imported, appr
 - Best use: study of layered scavenged clothing, believable character construction, and rigging workflows. It may be a candidate if the art direction and export pipeline fit.
 - Important limitation: attribution is mandatory; inspect Blender version compatibility and export/retarget requirements before use.
 
-## Decision
+## Decision and production order
 
-Preferred low-risk prototype path: evaluate Quaternius Universal Base Characters plus the Universal Animation Library as a licensed rig/animation foundation, then create a distinctive custom survivor appearance and polish the required clips. Use Poly Haven selectively for surface assets and lighting resources. Keep the city block itself custom-authored.
+1. Evaluate the Downtown City MegaKit as the primary architecture source for the first block.
+2. Evaluate Universal Base Characters as a rigged starting point for a custom Jixxeo survivor.
+3. Evaluate the Universal Animation Library and/or Zombie Apocalypse Kit for compatible motion clips and selected props.
+4. Build the block as an original abandoned district: damaged facades, debris, vegetation, street dressing, vehicles, lighting, and a landmark must be art-directed together.
+5. Customize the hero's silhouette, face, hair, layered outfit, materials, and animation polish before calling it final.
+6. Export optimized GLBs, then validate import, collisions, spawn marker, animation groups, desktop controls, and Android performance.
 
 This is a sourcing recommendation, not an asset approval. The final visual quality gate in ART_PRODUCTION_BRIEF.md still applies. Do not deploy until actual GLBs pass visual review, Babylon.js import checks, and desktop/mobile browser QA.
 
