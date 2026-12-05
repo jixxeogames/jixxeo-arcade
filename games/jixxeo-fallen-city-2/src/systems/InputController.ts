@@ -17,7 +17,9 @@ export class InputController {
     this.keys.add(key);
   };
   private readonly keyUp = (event: KeyboardEvent) => this.keys.delete(event.key.toLowerCase());
-  private readonly blur = () => { this.keys.clear(); this.move.set(0, 0); this.run = false; this.jumpQueued = false; this.resetStick(); };
+  // Reuse the full reset path on focus loss so a lost pointerup cannot leave
+  // the mobile joystick's pointer capture stuck when the player returns.
+  private readonly blur = () => this.reset();
 
   attach(canvas: HTMLCanvasElement): void {
     window.addEventListener("keydown", this.keyDown);
