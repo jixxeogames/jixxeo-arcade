@@ -151,11 +151,37 @@ function spawnRivals(){
   box('SUV front grille',1.02,.28,.07,0,1.08,2.105,trim);for(let k=-2;k<=2;k++)box('SUV grille slat',.045,.22,.035,k*.19,1.08,2.15,chrome);
   box('SUV roof light bar',1.05,.08,.1,0,2.32,.56,lamp);box('SUV rear spare wheel',.88,.88,.25,0,1.3,-2.18,tireMat);
   root.position.set(roadX(12+i*2)+(i-2)*2.35,.12,12+i*2);
-  rivals.push({root,name:names[i],speed:19.5+i*.95+(championshipRace*.45),baseSpeed:19.5+i*.95+(championshipRace*.45),finished:false,lane:(i-2)*2.35,ramCooldown:0,knock:0});
+  rivals.push({root,name:names[i],speed:19.5+i*.95+(championshipRace*.45),baseSpeed:19.5+i*.95+(championshipRace*.45),finished:false,lane:(i-2)*2.35,ramCooldown:0,obstacleCooldown:0,knock:0});
  }
 }
 function updateRivals(dt){
- for(const r of rivals){if(!r.root.isEnabled()||r.finished)continue;r.ramCooldown=Math.max(0,r.ramCooldown-dt);r.knock*=Math.max(0,1-dt*2.4);r.root.position.z+=r.speed*dt;r.root.position.x=roadX(r.root.position.z)+r.lane+Math.sin(r.root.position.z*.012+r.speed)*.22+r.knock;r.root.rotation.y=Math.sin(r.root.position.z*.014)*.025;if(r.root.position.z>=RACE_LENGTH)r.finished=true;}
+ for(const r of rivals){
+  if(!r.root.isEnabled()||r.finished)continue;
+  r.ramCooldown=Math.max(0,r.ramCooldown-dt);
+  r.obstacleCooldown=Math.max(0,(r.obstacleCooldown||0)-dt);
+  r.knock*=Math.max(0,1-dt*2.4);
+  r.root.position.z+=r.speed*dt;
+  r.root.position.x=roadX(r.root.position.z)+r.lane+Math.sin(r.root.position.z*.012+r.speed)*.22+r.knock;
+  r.root.rotation.y=Math.sin(r.root.position.z*.014)*.025;
+  if(r.root.position.z>=RACE_LENGTH)r.finished=true;
+  if(r.obstacleCooldown<=0){
+   for(const rock of obstacles){
+    if(!rock||rock.isDisposed())continue;
+    const dz=rock.position.z-r.root.position.z,dx=rock.position.x-r.root.position.x;
+    if(Math.abs(dz)<2.65&&Math.abs(dx)<2.35){
+     const side=dx===0?(r.lane>=0?-1:1):Math.sign(r.root.position.x-rock.position.x);
+     r.speed=Math.max(7,r.speed*.48);
+     r.knock+=side*2.5;
+     r.lane=Math.max(-5.4,Math.min(5.4,r.lane+side*1.25));
+     r.root.rotation.z-=side*.24;
+     r.obstacleCooldown=1.35;
+     impactBurst(new B.Vector3(r.root.position.x,1.15,r.root.position.z),false);
+     toast(r.name+' HIT A BOULDER!');
+     break;
+    }
+   }
+  }
+ }
  if(raceFinished)return;
  for(const r of rivals){
   if(!r.root.isEnabled()||r.finished||r.ramCooldown>0)continue;
