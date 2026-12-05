@@ -21,8 +21,6 @@ import { InputController } from "./InputController";
 import { GameUI } from "./GameUI";
 
 const ASSETS = {
-  environment: "/assets/environment/fallen-city-block.glb",
-  character: "/assets/characters/player-survivor.glb",
   environmentRoot: "/assets/environment/",
   characterRoot: "/assets/characters/",
 };
@@ -43,6 +41,7 @@ export class FallenCityGame {
   private disposed = false;
   private readonly gravity = new Vector3(0, -18, 0);
   private yaw = 0;
+  private spawnPosition = Vector3.Zero();
   private lastFrame = performance.now();
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -119,6 +118,9 @@ export class FallenCityGame {
   private async loadEnvironment(): Promise<void> {
     const result = await SceneLoader.ImportMeshAsync("", ASSETS.environmentRoot, "fallen-city-block.glb", this.scene);
     if (!result.meshes.length) throw new Error("The city district GLB loaded without any meshes.");
+    const spawn = result.transformNodes.find(node => node.name.toLowerCase() === "player_spawn");
+    if (!spawn) throw new Error("The city GLB is missing the required player_spawn marker. Add an Empty named player_spawn at the intended spawn location in Blender.");
+    this.spawnPosition.copyFrom(spawn.getAbsolutePosition());
     let colliderCount = 0;
     for (const mesh of result.meshes) {
       if (!(mesh instanceof Mesh) || mesh.name === "__root__") continue;
@@ -146,7 +148,7 @@ export class FallenCityGame {
     if (!root) throw new Error("The player GLB contains no root mesh.");
     this.playerRoot = new Mesh("player-motion-root", this.scene);
     root.parent = this.playerRoot;
-    this.playerRoot.position = new Vector3(0, 0.2, 0);
+    this.playerRoot.position.copyFrom(this.spawnPosition);
     this.playerRoot.rotationQuaternion = null;
     this.animations = this.mapAnimations(result.animationGroups);
     if (!this.animations.idle || !this.animations.walk || !this.animations.run) {
@@ -155,7 +157,7 @@ export class FallenCityGame {
     this.animations.idle.start(true, 1, this.animations.idle.from, this.animations.idle.to, false);
     this.activeAnimation = this.animations.idle;
     this.characterController = new PhysicsCharacterController(
-      new Vector3(0, 1.05, 0),
+      this.spawnPosition.add(new Vector3(0, 0.9, 0)),
       { capsuleHeight: 1.8, capsuleRadius: 0.38 },
       this.scene,
     );
