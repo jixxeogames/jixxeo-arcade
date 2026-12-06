@@ -1,0 +1,30 @@
+name: Validate Jixxeo Worker
+on:
+  push:
+    branches:
+      - feature/paypal-membership-gate
+  pull_request:
+    branches:
+      - main
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker JavaScript syntax
+        run: node --check worker.js
+      - name: Smoke-test deployed membership preview
+        env:
+          PREVIEW_URL: https://feature-paypal-membership-gate-wispy-unit-fa6c.jixxeoapp.workers.dev
+        run: |
+          set -euo pipefail
+          page="$(curl --fail --silent --show-error "$PREVIEW_URL/")"
+          echo "$page" | grep -q "JIXXEO"
+          status="$(curl --fail --silent --show-error "$PREVIEW_URL/api/membership/status")"
+          echo "$status" | grep -q '"active":false'
+          code="$(curl --silent --output /tmp/membership-config.json --write-out '%{http_code}' "$PREVIEW_URL/api/membership/config")"
+          test "$code" = "503"
+          echo "Existing arcade remains public while the membership switch is off; status API responds and checkout stays safely disabled."
