@@ -8,6 +8,28 @@ const owner=(request,env)=>{
   const email=request.headers.get("cf-access-authenticated-user-email")||"";
   return !!env.OWNER_EMAIL && email.toLowerCase()===String(env.OWNER_EMAIL).toLowerCase();
 };
+async function createOwnerSessionCookie(env){
+  if(!env.SESSION_SECRET)throw new Error("Owner session signing is not configured.");
+  const expires=Math.floor(Date.now()/1000)+30*24*60*60,payload="jixxeo-owner:"+expires;
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));
+  const hex=Array.from(signature,b=>b.toString(16).padStart(2,"0")).join("");
+  return expires+"."+hex;
+}
+async function hasOwnerSession(request,env){
+  if(owner(request,env))return true;
+  if(!env.SESSION_SECRET)return false;
+  const raw=request.headers.get("cookie")||"",match=raw.match(/(?:^|;[ ]*)jixxeo_owner=([0-9]{10})\.([a-f0-9]{64})(?:;|$)/i);
+  if(!match)return false;
+  const expires=Number(match[1]),now=Math.floor(Date.now()/1000);
+  if(expires<now||expires>now+31*24*60*60)return false;
+  const payload="jixxeo-owner:"+expires;
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.SESSION_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  const signature=new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(payload)));
+  const expected=Array.from(signature,b=>b.toString(16).padStart(2,"0")).join("");
+  let diff=0;for(let i=0;i<expected.length;i++)diff|=expected.charCodeAt(i)^match[2].toLowerCase().charCodeAt(i);
+  return diff===0;
+}
 async function listGames(env,all=false){
   const result=await env.DB.prepare("SELECT id,name,category,description,emoji,theme,type,game,url,published,COALESCE(featured,0) AS featured,(SELECT setting_value FROM arcade_settings WHERE setting_key='game_of_day') AS game_of_day,updated_at FROM games ORDER BY featured DESC,name").all();
   return (result.results||[]).filter(game=>all||game.published);
@@ -136,7 +158,7 @@ export default {async fetch(request,env){
       if(!baToken)return bad("PayPal approval link did not include its verification token.",502);
       await env.DB.prepare("INSERT INTO arcade_membership_pending(ba_token,subscription_id) VALUES(?,?) ON CONFLICT(ba_token) DO UPDATE SET subscription_id=excluded.subscription_id,created_at=CURRENT_TIMESTAMP").bind(baToken,sub.id).run();return json({ok:true,approve});
     }
-    if(path==="/api/membership/status"&&request.method==="GET"){if(owner(request,env))return json({active:true,owner:true,nextBillingTime:null});const member=await activeMembership(request,env);return json({active:!!member,nextBillingTime:member?.next_billing_time||null})}
+    if(path==="/api/membership/status"&&request.method==="GET"){if(await hasOwnerSession(request,env))return json({active:true,owner:true,nextBillingTime:null});const member=await activeMembership(request,env);return json({active:!!member,nextBillingTime:member?.next_billing_time||null})}
 
     if(path==="/api/presence"&&request.method==="POST"){
       const body=await request.json(),sessionId=String(body.sessionId||"");
@@ -149,7 +171,7 @@ export default {async fetch(request,env){
       return json({online:Number(count?.online||0)});
     }
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
-    if(path==="/api/games/play"&&request.method==="POST"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!owner(request,env)){const member=await activeMembership(request,env);if(!member)return bad("JIXXEO Arcade membership required.",403);}const body=await request.json(),gameId=String(body.gameId||"");if(!validId(gameId))return bad("Invalid game.");const game=await env.DB.prepare("SELECT id FROM games WHERE id=? AND published=1").bind(gameId).first();if(!game)return bad("Game not found.",404);await env.DB.prepare("INSERT INTO arcade_game_history(game_id,played_at) VALUES(?,?)").bind(gameId,Math.floor(Date.now()/1000)).run();return json({ok:true});}
+    if(path==="/api/games/play"&&request.method==="POST"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!(await hasOwnerSession(request,env))){const member=await activeMembership(request,env);if(!member)return bad("JIXXEO Arcade membership required.",403);}const body=await request.json(),gameId=String(body.gameId||"");if(!validId(gameId))return bad("Invalid game.");const game=await env.DB.prepare("SELECT id FROM games WHERE id=? AND published=1").bind(gameId).first();if(!game)return bad("Game not found.",404);await env.DB.prepare("INSERT INTO arcade_game_history(game_id,played_at) VALUES(?,?)").bind(gameId,Math.floor(Date.now()/1000)).run();return json({ok:true});}
     if(path==="/api/games/stats"&&request.method==="GET"){const since=Math.floor(Date.now()/1000)-7*24*60*60;const [trending,mostPlayed]=await Promise.all([env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id AND h.played_at>=? WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").bind(since).all(),env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").all()]);return json({trending:trending.results||[],mostPlayed:mostPlayed.results||[]});}
     if(path==="/api/tips/create"&&request.method==="POST"){
       if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
@@ -188,10 +210,11 @@ export default {async fetch(request,env){
 
     if(path==="/admin.html"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
-      return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
+      const ownerToken=await createOwnerSessionCookie(env);
+      return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","set-cookie":"jixxeo_owner="+ownerToken+"; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax"}});
     }
     if(!path.startsWith("/api/admin/")){
-      if(path==="/"||path==="/index.html"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!owner(request,env)){const member=await activeMembership(request,env);if(!member)return new Response(MEMBERSHIP_GATE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex"}});}return new Response(HOMEPAGE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});}
+      if(path==="/"||path==="/index.html"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!(await hasOwnerSession(request,env))){const member=await activeMembership(request,env);if(!member)return new Response(MEMBERSHIP_GATE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex"}});}return new Response(HOMEPAGE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});}
       return bad("Not found.",404);
     }
     if(!owner(request,env))return bad("Owner access required.",403);
