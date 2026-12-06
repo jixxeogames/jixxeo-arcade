@@ -136,7 +136,7 @@ export default {async fetch(request,env){
       if(!baToken)return bad("PayPal approval link did not include its verification token.",502);
       await env.DB.prepare("INSERT INTO arcade_membership_pending(ba_token,subscription_id) VALUES(?,?) ON CONFLICT(ba_token) DO UPDATE SET subscription_id=excluded.subscription_id,created_at=CURRENT_TIMESTAMP").bind(baToken,sub.id).run();return json({ok:true,approve});
     }
-    if(path==="/api/membership/status"&&request.method==="GET"){const member=await activeMembership(request,env);return json({active:!!member,nextBillingTime:member?.next_billing_time||null})}
+    if(path==="/api/membership/status"&&request.method==="GET"){if(owner(request,env))return json({active:true,owner:true,nextBillingTime:null});const member=await activeMembership(request,env);return json({active:!!member,nextBillingTime:member?.next_billing_time||null})}
 
     if(path==="/api/presence"&&request.method==="POST"){
       const body=await request.json(),sessionId=String(body.sessionId||"");
@@ -149,7 +149,7 @@ export default {async fetch(request,env){
       return json({online:Number(count?.online||0)});
     }
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
-    if(path==="/api/games/play"&&request.method==="POST"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"){const member=await activeMembership(request,env);if(!member)return bad("JIXXEO Arcade membership required.",403);}const body=await request.json(),gameId=String(body.gameId||"");if(!validId(gameId))return bad("Invalid game.");const game=await env.DB.prepare("SELECT id FROM games WHERE id=? AND published=1").bind(gameId).first();if(!game)return bad("Game not found.",404);await env.DB.prepare("INSERT INTO arcade_game_history(game_id,played_at) VALUES(?,?)").bind(gameId,Math.floor(Date.now()/1000)).run();return json({ok:true});}
+    if(path==="/api/games/play"&&request.method==="POST"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!owner(request,env)){const member=await activeMembership(request,env);if(!member)return bad("JIXXEO Arcade membership required.",403);}const body=await request.json(),gameId=String(body.gameId||"");if(!validId(gameId))return bad("Invalid game.");const game=await env.DB.prepare("SELECT id FROM games WHERE id=? AND published=1").bind(gameId).first();if(!game)return bad("Game not found.",404);await env.DB.prepare("INSERT INTO arcade_game_history(game_id,played_at) VALUES(?,?)").bind(gameId,Math.floor(Date.now()/1000)).run();return json({ok:true});}
     if(path==="/api/games/stats"&&request.method==="GET"){const since=Math.floor(Date.now()/1000)-7*24*60*60;const [trending,mostPlayed]=await Promise.all([env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id AND h.played_at>=? WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").bind(since).all(),env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").all()]);return json({trending:trending.results||[],mostPlayed:mostPlayed.results||[]});}
     if(path==="/api/tips/create"&&request.method==="POST"){
       if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
@@ -191,7 +191,7 @@ export default {async fetch(request,env){
       return new Response(ADMIN_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});
     }
     if(!path.startsWith("/api/admin/")){
-      if(path==="/"||path==="/index.html"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"){const member=await activeMembership(request,env);if(!member)return new Response(MEMBERSHIP_GATE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex"}});}return new Response(HOMEPAGE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});}
+      if(path==="/"||path==="/index.html"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!owner(request,env)){const member=await activeMembership(request,env);if(!member)return new Response(MEMBERSHIP_GATE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store","x-robots-tag":"noindex"}});}return new Response(HOMEPAGE_HTML,{headers:{"content-type":"text/html; charset=utf-8","cache-control":"no-store"}});}
       return bad("Not found.",404);
     }
     if(!owner(request,env))return bad("Owner access required.",403);
