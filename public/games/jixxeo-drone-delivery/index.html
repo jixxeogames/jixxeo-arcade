@@ -71,6 +71,7 @@
  #bottom .action{min-width:0;padding:10px 3px;font-size:9px}
  #maphint{display:none}
 }#recordbtn{border-color:#ff7373;color:#ffd6d6}#recordbtn.recording{background:#8b2020}
+#cliptools{position:fixed;z-index:100;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px;background:#071827f2;border:1px solid #55e7f5;border-radius:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 40px #0009}#cliptools.hidden{display:none!important}#cliptools a,#cliptools button{display:inline-block;background:#b6f36a;color:#071522;border:0;border-radius:9px;padding:12px 16px;font-weight:900;text-decoration:none;font-size:12px}
 @media(max-width:650px){#bottom{grid-template-columns:repeat(5,minmax(0,1fr))}#bottom .action{font-size:8px;padding:9px 2px}}
 </style>
 </head>
@@ -87,6 +88,7 @@
  <div id="vertical"><button class="verticalbtn" data-hold="up">RISE +</button><button class="verticalbtn" data-hold="down">DESCEND −</button></div>
  <div id="bottom"><button class="action" id="camera">CAMERA</button><button class="action" id="garagebtn">GARAGE</button><button class="action" id="storebtn">STORE</button><button class="action" id="recordbtn">● RECORD</button><button class="action primary" id="interact">PICK UP</button></div>
 </div>
+<div id="cliptools" class="hidden"><a id="clipdownload" download="jixxeo-drone-gameplay.webm">SAVE CLIP</a><button id="clipshare" type="button">SHARE CLIP</button></div>
 <div id="panel"><div class="modal glass"><div class="eyebrow">JIXXEO GAMES PRESENTS</div><h1>Own the sky.<br><span style="color:#62e8f0">Deliver the future.</span></h1><p>Take the controls of your first cargo drone. Explore a living 3D city, collect a parcel, and fly it to the customer. Build your delivery company one job at a time.</p><div class="modalgrid"><div class="feature"><b>OPEN CITY</b><small>Explore streets & rooftops</small></div><div class="feature"><b>FLIGHT PHYSICS</b><small>Momentum & battery use</small></div><div class="feature"><b>DELIVERY JOBS</b><small>Earn credits & XP</small></div><div class="feature"><b>DRONE GARAGE</b><small>Upgrade your fleet</small></div></div><button class="action primary" id="start" style="width:100%;padding:14px">START FLIGHT →</button><p style="font-size:10px;margin-bottom:0">Prototype 1.0 · Progress saves on this device</p></div></div>
 <div id="garage" class="hidden"><div class="garagecard glass"><div class="eyebrow">FLEET OPERATIONS</div><h2>Drone garage</h2><p style="color:#9eb4c2;font-size:12px">Upgrade your aircraft to fly faster, carry more and stay airborne longer.</p><div class="upgrade"><div><b>High-capacity battery</b><br><small>Increase flight endurance</small></div><button id="batteryupgrade">BUY $180</button></div><div class="upgrade"><div><b>Performance motors</b><br><small>Increase top speed</small></div><button id="motorupgrade">BUY $220</button></div><div class="upgrade"><div><b>Payload frame</b><br><small>Unlock heavier contracts</small></div><button id="frameupgrade">BUY $300</button></div><button class="action primary" id="closegarage" style="width:100%;margin-top:18px">BACK TO FLIGHT</button></div></div>
 <div id="store" class="hidden"><div class="storecard glass">
@@ -165,29 +167,46 @@ document.getElementById('start').onclick=()=>{started=true;document.getElementBy
 
 
 
-/* Gameplay clip recorder: captures the rendered game canvas and downloads a WebM clip. */
-let gameplayRecorder=null,gameplayChunks=[],recordingUrl=null;
+/* Gameplay recorder: create a visible save/share action instead of forcing an automatic download,
+   which Android browsers can reject when a blob download is triggered without a direct tap. */
+let gameplayRecorder=null,gameplayChunks=[],recordingUrl=null,recordingFile=null;
 const recordButton=document.getElementById('recordbtn');
+const clipTools=document.getElementById('cliptools');
+const clipDownload=document.getElementById('clipdownload');
+const clipShare=document.getElementById('clipshare');
 function setRecordLabel(label){recordButton.textContent=label;}
 recordButton.addEventListener('click',()=>{
  if(gameplayRecorder&&gameplayRecorder.state==='recording'){gameplayRecorder.stop();return;}
  const gameCanvas=renderer.domElement;
- if(!gameCanvas.captureStream||typeof MediaRecorder==='undefined'){showToast('Gameplay recording is not supported in this browser');return;}
+ if(!gameCanvas.captureStream||typeof MediaRecorder==='undefined'){showToast('This browser does not support in-game recording.');return;}
  try{
-  const stream=gameCanvas.captureStream(30);
-  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  const stream=gameCanvas.captureStream(24);
+  const mime=['video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
   gameplayChunks=[];
   gameplayRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
   gameplayRecorder.ondataavailable=e=>{if(e.data&&e.data.size)gameplayChunks.push(e.data)};
+  gameplayRecorder.onerror=()=>{storeStatus?.('Recording failed in this browser');};
   gameplayRecorder.onstop=()=>{
    const blob=new Blob(gameplayChunks,{type:gameplayRecorder.mimeType||'video/webm'});
+   stream.getTracks().forEach(t=>t.stop());
+   if(!blob.size){setRecordLabel('● RECORD');showToast('No video data was captured.');return;}
    if(recordingUrl)URL.revokeObjectURL(recordingUrl);
    recordingUrl=URL.createObjectURL(blob);
-   const a=document.createElement('a');a.href=recordingUrl;a.download='jixxeo-drone-gameplay-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';document.body.appendChild(a);a.click();a.remove();
-   stream.getTracks().forEach(t=>t.stop());setRecordLabel('● RECORD');showToast('Clip saved · Attach it here in chat');
+   recordingFile=new File([blob],'jixxeo-drone-gameplay.webm',{type:blob.type});
+   clipDownload.href=recordingUrl;
+   clipDownload.download='jixxeo-drone-gameplay.webm';
+   clipTools.classList.remove('hidden');
+   clipShare.style.display=(navigator.share&&navigator.canShare&&navigator.canShare({files:[recordingFile]}))?'inline-block':'none';
+   setRecordLabel('● RECORD');
+   showToast('Recording ready. Tap SAVE CLIP below.');
   };
-  gameplayRecorder.start(500);setRecordLabel('■ STOP');showToast('Recording gameplay · Tap STOP when finished');
- }catch(e){showToast('Could not start recording: '+e.message)}
+  gameplayRecorder.start(1000);setRecordLabel('■ STOP');showToast('Recording gameplay · Tap STOP when finished');
+ }catch(e){setRecordLabel('● RECORD');showToast('Could not start recording: '+e.message);}
+});
+clipShare.addEventListener('click',async()=>{
+ if(!recordingFile)return;
+ try{await navigator.share({files:[recordingFile],title:'Jixxeo Drone Delivery gameplay'});}
+ catch(e){if(e.name!=='AbortError')showToast('Sharing unavailable. Tap SAVE CLIP instead.');}
 });
 const DRONE_API='https://jixxeo-universe.jixxeoapp.workers.dev/api/drone-delivery';
 let dronePlayerToken=localStorage.getItem('jixxeoDronePlayerToken');
@@ -213,6 +232,7 @@ else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE 
 if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
 
 const desiredCam=new THREE.Vector3();
+const clock=new THREE.Clock(); // Required by the animation loop; without this the first frame throws and flight never updates.
 // Initialize the camera immediately so the world is visible before the first animation frame.
 camera.position.set(pos.x+13,pos.y+7,pos.z+13);camera.lookAt(pos);
 renderer.render(scene,camera);
