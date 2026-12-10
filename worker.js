@@ -274,7 +274,7 @@ export default {async fetch(request,env){
     }
     if(path==="/admin-survive-song"||path==="/admin-survive-song/"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
-      return env.ASSETS.fetch(new Request(new URL("/games/survive-the-song/admin.html",request.url),request));
+      return env.ASSETS.fetch(new Request(new URL("/games/survive-the-song/admin.html",request.url),{method:"GET",headers:request.headers}));
     }
     if(path==="/admin.html"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
