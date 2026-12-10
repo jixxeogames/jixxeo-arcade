@@ -37,6 +37,23 @@
 .supportrow span{font-size:11px;color:#aab7c5;margin-right:auto}
 .supportrow button{background:#172d3c;color:#dffaff;border:1px solid #43677a}
 #storestatus{font-size:11px;color:#8fe9ef;min-height:18px;margin:8px 0}
+/* Mobile flight controls: reserve separate, non-overlapping touch zones. */
+#controls,#vertical,#bottom{z-index:20}
+#controls{bottom:14px;left:14px;gap:6px}
+#controls .pad{width:54px;height:54px;font-size:22px}
+#vertical{bottom:14px;right:14px}
+#vertical .verticalbtn{width:64px;height:54px;font-size:11px}
+#bottom{bottom:84px;left:50%;width:max-content;max-width:calc(100vw - 150px);gap:5px;justify-content:center;flex-wrap:wrap}
+#bottom .action{padding:10px 9px;font-size:10px}
+#maphint{z-index:4;bottom:150px;max-width:calc(100vw - 130px);text-align:center}
+#toast{z-index:30;max-width:80vw}
+@media(max-width:650px){
+ #controls .pad{width:48px;height:48px}
+ #vertical .verticalbtn{width:58px;height:48px}
+ #bottom{bottom:78px;max-width:calc(100vw - 130px)}
+ #bottom .action{padding:9px 7px;font-size:9px}
+ #maphint{bottom:145px}
+}
 @media(max-width:650px){#bottom{bottom:68px}#maphint{bottom:120px}.storeitems{grid-template-columns:1fr}.storecard{padding:15px}.vipbox{align-items:flex-start;flex-direction:column}.vipbox button{width:100%}}
 
 #maphint{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);font-size:10px;color:#c2d4de;text-shadow:0 2px 6px #000;white-space:nowrap}
@@ -104,7 +121,7 @@ const arms=[];for(const sx of [-1,1])for(const sz of [-1,1]){let arm=new THREE.M
 const droneLight=new THREE.PointLight(0x52e8f3,2,15);droneLight.position.set(0,1,0);drone.add(droneLight);
 let pos=new THREE.Vector3(-18,12,24),vel=new THREE.Vector3(),yaw=0,battery=100,cash=Number(localStorage.jixxeoDroneCash||0),xp=Number(localStorage.jixxeoDroneXP||0),deliveries=Number(localStorage.jixxeoDroneDeliveries||0),batteryLevel=Number(localStorage.jixxeoDroneBattery||0),motorLevel=Number(localStorage.jixxeoDroneMotor||0),frameLevel=Number(localStorage.jixxeoDroneFrame||0),hasPackage=false,jobDone=false,started=false,thirdPerson=true,toastTimer=0;
 const keys={};const holds={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
-document.querySelectorAll('[data-hold]').forEach(b=>{const k=b.dataset.hold;b.addEventListener('pointerdown',e=>{e.preventDefault();holds[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>holds[k]=false))});
+document.querySelectorAll('[data-hold]').forEach(b=>{const k=b.dataset.hold;const on=e=>{if(e)e.preventDefault();holds[k]=true;b.classList.add('pressed')};const off=e=>{if(e)e.preventDefault();holds[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',on,{passive:false});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}));b.addEventListener('contextmenu',e=>e.preventDefault())});
 function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;toastTimer=2.4}
 function updateHUD(){document.getElementById('cash').textContent='$'+Math.floor(cash);document.getElementById('level').textContent='LVL '+(1+Math.floor(xp/250));document.getElementById('deliveries').textContent=deliveries;document.getElementById('batterytext').textContent=Math.round(battery)+'%';document.getElementById('batterybar').style.width=battery+'%';document.getElementById('altitude').textContent=Math.max(0,Math.round(pos.y))+' m';document.getElementById('speed').textContent=Math.round(vel.length()*3.6)+' km/h';document.getElementById('missionstate').textContent=jobDone?'CONTRACT COMPLETE':hasPackage?'PACKAGE ON BOARD':'AVAILABLE CONTRACT';document.getElementById('missiontitle').textContent=jobDone?'Next contract loading':hasPackage?'Deliver to Riverside Tower':'Downtown Express';document.getElementById('missiondesc').textContent=jobDone?'Excellent flying. Your next job is ready.':hasPackage?'Fly to the green Riverside landing pad.':'Land near the blue depot pad and press PICK UP to collect the parcel.';document.getElementById('interact').textContent=jobDone?'NEW JOB':hasPackage?'DROP PACKAGE':'PICK UP'}
 function save(){localStorage.jixxeoDroneCash=cash;localStorage.jixxeoDroneXP=xp;localStorage.jixxeoDroneDeliveries=deliveries;localStorage.jixxeoDroneBattery=batteryLevel;localStorage.jixxeoDroneMotor=motorLevel;localStorage.jixxeoDroneFrame=frameLevel}
