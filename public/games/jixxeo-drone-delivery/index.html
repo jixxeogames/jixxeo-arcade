@@ -58,7 +58,19 @@
 
 #maphint{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);font-size:10px;color:#c2d4de;text-shadow:0 2px 6px #000;white-space:nowrap}
 @media(max-width:650px){.brand{top:10px;left:10px;padding:8px 10px}.logo{width:29px;height:29px}.brand b{font-size:11px}.stats{top:10px;right:10px;gap:5px}.stat{min-width:66px;padding:8px}.stat strong{font-size:13px}.stat small{font-size:8px}.mission{top:64px;left:10px;width:190px;padding:10px}.mission h3{font-size:12px}.mission p{font-size:9px}.rightstack{top:64px;right:10px;width:120px;gap:5px}.mini{padding:8px}.mini strong{font-size:12px}.mini small{font-size:8px}#bottom{bottom:10px;gap:5px}.action{padding:10px 11px;font-size:10px}#controls{left:10px;bottom:10px}.pad{width:42px;height:42px}#vertical{right:10px;bottom:10px}.verticalbtn{width:46px;height:42px}#maphint{bottom:64px}}
-</style>
+/* Clear mobile control zones; no overlap with the action bar. */
+@media(max-width:650px){
+ #controls{left:12px;bottom:16px;display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:5px;z-index:25}
+ #controls [data-hold="left"]{grid-column:1;grid-row:2}
+ #controls [data-hold="back"]{grid-column:2;grid-row:2}
+ #controls [data-hold="forward"]{grid-column:2;grid-row:1}
+ #controls [data-hold="right"]{grid-column:3;grid-row:2}
+ #vertical{right:12px;bottom:16px;z-index:25}
+ #vertical .verticalbtn{width:60px;height:48px}
+ #bottom{left:50%;bottom:126px;width:calc(100% - 24px);max-width:none;transform:translateX(-50%);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;z-index:24}
+ #bottom .action{min-width:0;padding:10px 3px;font-size:9px}
+ #maphint{display:none}
+}</style>
 </head>
 <body>
 <div id="game"></div>
@@ -122,6 +134,23 @@ const droneLight=new THREE.PointLight(0x52e8f3,2,15);droneLight.position.set(0,1
 let pos=new THREE.Vector3(-18,12,24),vel=new THREE.Vector3(),yaw=0,battery=100,cash=Number(localStorage.jixxeoDroneCash||0),xp=Number(localStorage.jixxeoDroneXP||0),deliveries=Number(localStorage.jixxeoDroneDeliveries||0),batteryLevel=Number(localStorage.jixxeoDroneBattery||0),motorLevel=Number(localStorage.jixxeoDroneMotor||0),frameLevel=Number(localStorage.jixxeoDroneFrame||0),hasPackage=false,jobDone=false,started=false,thirdPerson=true,toastTimer=0;
 const keys={};const holds={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
 document.querySelectorAll('[data-hold]').forEach(b=>{const k=b.dataset.hold;const on=e=>{if(e)e.preventDefault();holds[k]=true;b.classList.add('pressed')};const off=e=>{if(e)e.preventDefault();holds[k]=false;b.classList.remove('pressed')};b.addEventListener('pointerdown',on,{passive:false});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,off));b.addEventListener('touchstart',on,{passive:false});['touchend','touchcancel'].forEach(ev=>b.addEventListener(ev,off,{passive:false}));b.addEventListener('contextmenu',e=>e.preventDefault())});
+/* Tap-to-fly fallback: each mobile tap moves the drone even if held-pointer events are unreliable. */
+document.querySelectorAll('[data-hold]').forEach(b=>b.addEventListener('click',e=>{
+ e.preventDefault();e.stopPropagation();
+ if(!started){showToast('Tap START FLIGHT first');return;}
+ const k=b.dataset.hold;
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ if(k==='forward')pos.addScaledVector(forward,3.5);
+ if(k==='back')pos.addScaledVector(forward,-3.5);
+ if(k==='left'){yaw+=.22;}
+ if(k==='right'){yaw-=.22;}
+ if(k==='up')pos.y+=2.5;
+ if(k==='down')pos.y-=2.5;
+ pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);
+ drone.position.copy(pos);drone.rotation.y=yaw;updateHUD();showToast('Flight control · '+k.toUpperCase());
+}));
+
 function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;toastTimer=2.4}
 function updateHUD(){document.getElementById('cash').textContent='$'+Math.floor(cash);document.getElementById('level').textContent='LVL '+(1+Math.floor(xp/250));document.getElementById('deliveries').textContent=deliveries;document.getElementById('batterytext').textContent=Math.round(battery)+'%';document.getElementById('batterybar').style.width=battery+'%';document.getElementById('altitude').textContent=Math.max(0,Math.round(pos.y))+' m';document.getElementById('speed').textContent=Math.round(vel.length()*3.6)+' km/h';document.getElementById('missionstate').textContent=jobDone?'CONTRACT COMPLETE':hasPackage?'PACKAGE ON BOARD':'AVAILABLE CONTRACT';document.getElementById('missiontitle').textContent=jobDone?'Next contract loading':hasPackage?'Deliver to Riverside Tower':'Downtown Express';document.getElementById('missiondesc').textContent=jobDone?'Excellent flying. Your next job is ready.':hasPackage?'Fly to the green Riverside landing pad.':'Land near the blue depot pad and press PICK UP to collect the parcel.';document.getElementById('interact').textContent=jobDone?'NEW JOB':hasPackage?'DROP PACKAGE':'PICK UP'}
 function save(){localStorage.jixxeoDroneCash=cash;localStorage.jixxeoDroneXP=xp;localStorage.jixxeoDroneDeliveries=deliveries;localStorage.jixxeoDroneBattery=batteryLevel;localStorage.jixxeoDroneMotor=motorLevel;localStorage.jixxeoDroneFrame=frameLevel}
