@@ -240,6 +240,18 @@ export default {async fetch(request,env){
     }
 
 
+
+    if(path==="/api/admin/survive-song/analytics"&&request.method==="GET"){
+      if(!owner(request,env))return bad("Owner access required.",403);
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_scores(id TEXT PRIMARY KEY,pilot TEXT NOT NULL,track_id TEXT,score INTEGER NOT NULL,orbs INTEGER NOT NULL,seconds REAL NOT NULL,completed INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_tracks(id TEXT PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,audio_key TEXT NOT NULL,duration REAL NOT NULL DEFAULT 0,chorus_json TEXT NOT NULL DEFAULT '[]',artwork_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      const [tracks,attempts,top]=await Promise.all([
+        env.DB.prepare("SELECT t.id,t.title,t.artist,COUNT(s.id) AS song_plays,SUM(CASE WHEN s.completed=1 THEN 1 ELSE 0 END) AS completions,ROUND(CASE WHEN COUNT(s.id)=0 THEN 0 ELSE 100.0*SUM(CASE WHEN s.completed=1 THEN 1 ELSE 0 END)/COUNT(s.id) END,1) AS completion_rate,COALESCE(MAX(s.score),0) AS high_score FROM survive_song_tracks t LEFT JOIN survive_song_scores s ON s.track_id=t.id GROUP BY t.id ORDER BY t.created_at DESC").all(),
+        env.DB.prepare("SELECT COUNT(*) AS total FROM arcade_game_history WHERE game_id='survive-the-song'").first(),
+        env.DB.prepare("SELECT pilot,score,orbs,seconds,completed,created_at FROM survive_song_scores ORDER BY score DESC,created_at ASC LIMIT 10").all()
+      ]);
+      return json({gameAttempts:Number(attempts?.total||0),tracks:tracks.results||[],topScores:top.results||[]});
+    }
     if(path==="/api/admin/survive-song/tracks"&&request.method==="GET"){
       if(!owner(request,env))return bad("Owner access required.",403);
       await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_tracks(id TEXT PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,audio_key TEXT NOT NULL,duration REAL NOT NULL DEFAULT 0,chorus_json TEXT NOT NULL DEFAULT '[]',artwork_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
