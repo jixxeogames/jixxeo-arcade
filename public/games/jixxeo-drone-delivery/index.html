@@ -7,7 +7,7 @@
 <style>
 :root{color-scheme:dark;--cyan:#55e7f5;--lime:#b6f36a;--panel:rgba(7,17,29,.82);--line:rgba(133,213,231,.2)}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#081421;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:#f2f7fb}canvas{display:block}
-#game{position:fixed;inset:0}#hud{position:fixed;inset:0;pointer-events:none}
+#game{position:fixed;inset:0;width:100%;height:100%;z-index:0;overflow:hidden}#game canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;z-index:2;pointer-events:none}
 .glass{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 12px 40px #0005;border-radius:15px}
 .brand{position:absolute;top:16px;left:16px;padding:11px 15px;display:flex;gap:10px;align-items:center}.logo{width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,#5be6f3,#9bf6b3);display:grid;place-items:center;color:#061522;font-weight:1000}.brand b{letter-spacing:.14em;font-size:13px}.brand small{display:block;color:#8ea8b9;font-size:10px;letter-spacing:.12em;margin-top:2px}
 .stats{position:absolute;top:16px;right:16px;display:flex;gap:8px}.stat{padding:10px 13px;min-width:91px}.stat small{display:block;color:#8fa9ba;font-size:9px;letter-spacing:.12em}.stat strong{font-size:16px}
@@ -138,6 +138,9 @@ else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE 
 if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
 
 const desiredCam=new THREE.Vector3();
+// Initialize the camera immediately so the world is visible before the first animation frame.
+camera.position.set(pos.x+13,pos.y+7,pos.z+13);camera.lookAt(pos);
+renderer.render(scene,camera);
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
 let yawInput=(s*.8);yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let accel=forward.multiplyScalar(f*15).add(right.multiplyScalar(-s*5));vel.addScaledVector(accel,dt);vel.y+=(v*10-vel.y*.65)*dt;vel.multiplyScalar(Math.pow(.94,dt*60));let max=20+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
 battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12);battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
