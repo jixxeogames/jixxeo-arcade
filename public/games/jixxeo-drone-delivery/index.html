@@ -19,6 +19,24 @@
 #vertical{position:absolute;bottom:18px;right:16px;display:grid;gap:8px;pointer-events:auto}.verticalbtn{width:54px;height:46px;border-radius:14px;background:#071827df;border:1px solid #4e7b8b;color:white;font-size:11px;font-weight:900;touch-action:none}
 #panel{position:absolute;inset:0;background:#020812bb;display:grid;place-items:center;pointer-events:auto;padding:18px}.modal{width:min(480px,100%);padding:24px}.modal h1{font-size:clamp(25px,5vw,38px);line-height:1.02;margin:9px 0}.modal p{color:#a7bac7;line-height:1.6;font-size:13px}.modalgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:17px 0}.feature{padding:11px;border:1px solid var(--line);border-radius:12px;background:#0b1d2b}.feature b{display:block;font-size:12px}.feature small{color:#90a8b8;font-size:10px}.hidden{display:none!important}
 #garage{position:absolute;inset:0;background:#020812c9;display:grid;place-items:center;pointer-events:auto;padding:18px}.garagecard{width:min(440px,100%);padding:22px}.garagecard h2{margin:8px 0}.upgrade{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);gap:10px}.upgrade small{color:#9cb1bf}.upgrade button{border:0;border-radius:9px;background:#b6f36a;color:#071522;font-weight:900;padding:9px 12px}
+
+#store{position:absolute;inset:0;background:#020812d9;display:grid;place-items:center;pointer-events:auto;padding:16px;z-index:8}
+.storecard{width:min(560px,100%);max-height:90vh;overflow:auto;padding:20px}
+.storehead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.storehead h2{margin:5px 0;font-size:23px}
+.storeitems{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}
+.storeitem{border:1px solid var(--line);background:#0b1d2b;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px}
+.storeitem b{font-size:12px}.storeitem small{font-size:10px;color:#9cb1bf;min-height:28px}
+.storeitem button,.vipbox button,.supportrow button{border:0;border-radius:9px;background:#b6f36a;color:#071522;font-weight:900;padding:9px 10px}
+.storeitem button:disabled,.vipbox button:disabled{opacity:.55}
+.vipbox{border:1px solid #6b70d8;background:linear-gradient(120deg,#171b3a,#14283b);border-radius:13px;padding:13px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.vipbox b{font-size:13px}.vipbox small{display:block;color:#aab7d0;font-size:10px}
+.supportrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0}
+.supportrow span{font-size:11px;color:#aab7c5;margin-right:auto}
+.supportrow button{background:#172d3c;color:#dffaff;border:1px solid #43677a}
+#storestatus{font-size:11px;color:#8fe9ef;min-height:18px;margin:8px 0}
+@media(max-width:650px){#bottom{bottom:68px}#maphint{bottom:120px}.storeitems{grid-template-columns:1fr}.storecard{padding:15px}.vipbox{align-items:flex-start;flex-direction:column}.vipbox button{width:100%}}
+
 #maphint{position:absolute;bottom:88px;left:50%;transform:translateX(-50%);font-size:10px;color:#c2d4de;text-shadow:0 2px 6px #000;white-space:nowrap}
 @media(max-width:650px){.brand{top:10px;left:10px;padding:8px 10px}.logo{width:29px;height:29px}.brand b{font-size:11px}.stats{top:10px;right:10px;gap:5px}.stat{min-width:66px;padding:8px}.stat strong{font-size:13px}.stat small{font-size:8px}.mission{top:64px;left:10px;width:190px;padding:10px}.mission h3{font-size:12px}.mission p{font-size:9px}.rightstack{top:64px;right:10px;width:120px;gap:5px}.mini{padding:8px}.mini strong{font-size:12px}.mini small{font-size:8px}#bottom{bottom:10px;gap:5px}.action{padding:10px 11px;font-size:10px}#controls{left:10px;bottom:10px}.pad{width:42px;height:42px}#vertical{right:10px;bottom:10px}.verticalbtn{width:46px;height:42px}#maphint{bottom:64px}}
 </style>
@@ -34,10 +52,18 @@
  <div id="maphint">WASD / ARROWS to fly · SPACE rise · SHIFT descend · E interact</div>
  <div id="controls"><button class="pad" data-hold="left">←</button><button class="pad" data-hold="back">↓</button><button class="pad" data-hold="forward">↑</button><button class="pad" data-hold="right">→</button></div>
  <div id="vertical"><button class="verticalbtn" data-hold="up">RISE +</button><button class="verticalbtn" data-hold="down">DESCEND −</button></div>
- <div id="bottom"><button class="action" id="camera">CAMERA</button><button class="action" id="garagebtn">GARAGE</button><button class="action primary" id="interact">PICK UP</button></div>
+ <div id="bottom"><button class="action" id="camera">CAMERA</button><button class="action" id="garagebtn">GARAGE</button><button class="action" id="storebtn">STORE</button><button class="action primary" id="interact">PICK UP</button></div>
 </div>
 <div id="panel"><div class="modal glass"><div class="eyebrow">JIXXEO GAMES PRESENTS</div><h1>Own the sky.<br><span style="color:#62e8f0">Deliver the future.</span></h1><p>Take the controls of your first cargo drone. Explore a living 3D city, collect a parcel, and fly it to the customer. Build your delivery company one job at a time.</p><div class="modalgrid"><div class="feature"><b>OPEN CITY</b><small>Explore streets & rooftops</small></div><div class="feature"><b>FLIGHT PHYSICS</b><small>Momentum & battery use</small></div><div class="feature"><b>DELIVERY JOBS</b><small>Earn credits & XP</small></div><div class="feature"><b>DRONE GARAGE</b><small>Upgrade your fleet</small></div></div><button class="action primary" id="start" style="width:100%;padding:14px">START FLIGHT →</button><p style="font-size:10px;margin-bottom:0">Prototype 1.0 · Progress saves on this device</p></div></div>
 <div id="garage" class="hidden"><div class="garagecard glass"><div class="eyebrow">FLEET OPERATIONS</div><h2>Drone garage</h2><p style="color:#9eb4c2;font-size:12px">Upgrade your aircraft to fly faster, carry more and stay airborne longer.</p><div class="upgrade"><div><b>High-capacity battery</b><br><small>Increase flight endurance</small></div><button id="batteryupgrade">BUY $180</button></div><div class="upgrade"><div><b>Performance motors</b><br><small>Increase top speed</small></div><button id="motorupgrade">BUY $220</button></div><div class="upgrade"><div><b>Payload frame</b><br><small>Unlock heavier contracts</small></div><button id="frameupgrade">BUY $300</button></div><button class="action primary" id="closegarage" style="width:100%;margin-top:18px">BACK TO FLIGHT</button></div></div>
+<div id="store" class="hidden"><div class="storecard glass">
+ <div class="storehead"><div><div class="eyebrow">JIXXEO FLIGHT SHOP</div><h2>Drone cosmetics</h2></div><button class="action" id="closestore">CLOSE ×</button></div>
+ <p style="font-size:11px;color:#9eb4c2">The game stays free. Purchases are cosmetic only and never improve speed, battery, payload or mission rewards.</p>
+ <div class="storeitems" id="storeitems"><div class="storeitem">Loading the flight shop…</div></div>
+ <div class="vipbox"><div><b>JIXXEO VIP · $4.99 / MONTH</b><small>VIP hangar, member badge and monthly cosmetic rewards. No gameplay advantage.</small></div><button id="vipbtn">JOIN VIP</button></div>
+ <div class="supportrow"><span>Support the developers</span><button data-tip="100">$1 TIP</button><button data-tip="300">$3 TIP</button><button data-tip="500">$5 TIP</button></div>
+ <div id="storestatus"></div><button class="action primary" id="closeStore" style="width:100%">BACK TO FLIGHT</button>
+</div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -86,6 +112,42 @@ document.getElementById('interact').onclick=interact;document.getElementById('ca
 function upgrade(which,cost){if(cash<cost){showToast('Not enough credits yet');return}cash-=cost;if(which==='battery')batteryLevel++;if(which==='motor')motorLevel++;if(which==='frame')frameLevel++;save();updateHUD();showToast('Upgrade installed successfully')}
 document.getElementById('batteryupgrade').onclick=()=>upgrade('battery',180);document.getElementById('motorupgrade').onclick=()=>upgrade('motor',220);document.getElementById('frameupgrade').onclick=()=>upgrade('frame',300);
 document.getElementById('start').onclick=()=>{started=true;document.getElementById('panel').classList.add('hidden');showToast('Flight systems online · Let’s deliver');updateHUD()};
+
+const DRONE_API='https://jixxeo-universe.jixxeoapp.workers.dev/api/drone-delivery';
+let dronePlayerToken=localStorage.getItem('jixxeoDronePlayerToken');
+if(!/^[a-f0-9]{64}$/i.test(dronePlayerToken||'')){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);dronePlayerToken=Array.from(bytes).map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('jixxeoDronePlayerToken',dronePlayerToken);}
+let droneOwned=[],droneVip=false,droneCatalog=[];
+async function droneApi(path,options={}){const headers=Object.assign({'X-Jixxeo-Player':dronePlayerToken},options.headers||{});if(options.body)headers['Content-Type']='application/json';const response=await fetch(DRONE_API+path,Object.assign({method:'GET',headers,mode:'cors',credentials:'omit'},options));let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||'Payment request failed.');return data;}
+function applyDroneCosmetics(){if(droneOwned.includes('skin-neon')){body.material=mat(0x197d9b,.32,.5);nose.material=mat(0x7deaff,.28,.35);}if(droneOwned.includes('finish-carbon')){body.material=mat(0x18232d,.28,.82);nose.material=mat(0x344957,.35,.65);}if(droneOwned.includes('trail-aurora'))droneLight.color.set(0xb875ff);}
+async function refreshDroneEntitlements(){try{const d=await droneApi('/entitlements');droneOwned=d.items||[];droneVip=!!d.vipActive;applyDroneCosmetics();}catch(e){console.warn('Drone entitlements unavailable',e.message);}}
+function storeStatus(message){document.getElementById('storestatus').textContent=message;}
+async function loadDroneStore(){const box=document.getElementById('storeitems');try{const [catalog]=await Promise.all([droneApi('/catalog'),refreshDroneEntitlements()]);droneCatalog=catalog.products||[];box.innerHTML=droneCatalog.map(p=>{const owned=droneOwned.includes(p.code)||droneOwned.includes('cosmetic-bundle');return '<div class="storeitem"><b>'+p.name+'</b><small>'+p.description+'</small><strong>const desiredCam=new THREE.Vector3();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
+let yawInput=(s*.8);yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let accel=forward.multiplyScalar(f*15).add(right.multiplyScalar(-s*5));vel.addScaledVector(accel,dt);vel.y+=(v*10-vel.y*.65)*dt;vel.multiplyScalar(Math.pow(.94,dt*60));let max=20+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
+battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12);battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
+drone.position.copy(pos);drone.rotation.set(THREE.MathUtils.lerp(drone.rotation.x,-vel.z*.025+(-f*.12),.12),yaw,THREE.MathUtils.lerp(drone.rotation.z,vel.x*.025+s*.12,.12));arms.forEach((r,i)=>{r.rotation.y+=dt*(35+i*.2)});cargo.position.y=-.7+Math.sin(performance.now()*.004)*.025;updateHUD();
+}
+let target=new THREE.Vector3(pos.x,pos.y,pos.z);if(thirdPerson){desiredCam.set(pos.x+Math.sin(yaw)*13,pos.y+7,pos.z+Math.cos(yaw)*13)}else{desiredCam.set(pos.x,pos.y+1.5,pos.z);target.set(pos.x-Math.sin(yaw)*30,pos.y,pos.z-Math.cos(yaw)*30)}camera.position.lerp(desiredCam,.08);camera.lookAt(target);
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.opacity=0}
+renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+updateHUD();
+</script>
+</body></html>+p.price+'</strong><button data-buy="'+p.code+'" '+(owned?'disabled':'')+'>'+(owned?'OWNED':'BUY NOW')+'</button></div>';}).join('');const vip=document.getElementById('vipbtn');vip.disabled=droneVip;vip.textContent=droneVip?'VIP ACTIVE':'JOIN VIP · $4.99/MO';}catch(e){box.innerHTML='<div class="storeitem">Store temporarily unavailable. Try again shortly.</div>';storeStatus(e.message);}}
+function openDroneStore(){document.getElementById('store').classList.remove('hidden');loadDroneStore();}
+document.getElementById('storebtn').onclick=openDroneStore;
+document.getElementById('closestore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('closeStore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('storeitems').addEventListener('click',async e=>{const b=e.target.closest('[data-buy]');if(!b)return;b.disabled=true;b.textContent='OPENING PAYPAL…';storeStatus('Creating secure checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:b.dataset.buy})});location.href=d.approvalUrl;}catch(x){storeStatus(x.message);b.disabled=false;b.textContent='BUY NOW';}});
+document.getElementById('vipbtn').onclick=async()=>{const b=document.getElementById('vipbtn');b.disabled=true;b.textContent='CONNECTING…';storeStatus('Preparing your secure monthly VIP subscription…');try{const d=await droneApi('/vip/create-subscription',{method:'POST',body:'{}'});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='JOIN VIP · $4.99/MO';}};
+document.querySelectorAll('[data-tip]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;storeStatus('Opening PayPal support checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:'support-tip',amountCents:Number(b.dataset.tip)})});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;}}));
+refreshDroneEntitlements();
+const paymentQuery=new URLSearchParams(location.search);
+if(paymentQuery.get('payment')==='success'){refreshDroneEntitlements().then(()=>showToast('PAYMENT VERIFIED · COSMETIC UNLOCKED'));history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='cancelled'){showToast('PAYMENT CANCELLED');history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE VERIFIED');history.replaceState({},'',location.pathname);}
+if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
+
 const clock=new THREE.Clock();const desiredCam=new THREE.Vector3();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
 let yawInput=(s*.8);yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let accel=forward.multiplyScalar(f*15).add(right.multiplyScalar(-s*5));vel.addScaledVector(accel,dt);vel.y+=(v*10-vel.y*.65)*dt;vel.multiplyScalar(Math.pow(.94,dt*60));let max=20+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
