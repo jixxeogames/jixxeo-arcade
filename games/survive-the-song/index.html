@@ -72,7 +72,7 @@ for(const h of hazards){h.z-=flightSpeed*dt;h.mesh.position.z=h.z;h.edge.positio
 hazards=hazards.filter(h=>h.z>0);
 for(const m of mountains){m.position.z-=flightSpeed*dt*.5;if(m.position.z<-70)m.position.z+=1000;}
 for(const s of stars){s.position.z-=flightSpeed*dt*.6;if(s.position.z<-50)s.position.z+=1000;}
-if(audio.ended){endFlight(true,'');return;}updateHud();}
+if(audio.ended){if(orbs.some(o=>!o.done))endFlight(false,'The final Jixxeo energy orb was left behind.');else endFlight(true,'');return;}updateHud();}
 function setX(v){targetX=clamp(v,-6,6);}
 const keys={};window.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();if(e.key==='Escape'&&playing){audio.pause();playing=false;toast('PAUSED — PRESS SPACE TO RESUME');}});window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 let leftHeld=false,rightHeld=false;$('left').onpointerdown=()=>leftHeld=true;$('left').onpointerup=$('left').onpointerleave=()=>leftHeld=false;$('right').onpointerdown=()=>rightHeld=true;$('right').onpointerup=$('right').onpointerleave=()=>rightHeld=false;
