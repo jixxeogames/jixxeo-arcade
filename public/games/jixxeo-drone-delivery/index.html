@@ -73,6 +73,15 @@
 }#recordbtn{border-color:#ff7373;color:#ffd6d6}#recordbtn.recording{background:#8b2020}
 #cliptools{position:fixed;z-index:100;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px;background:#071827f2;border:1px solid #55e7f5;border-radius:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 40px #0009}#cliptools.hidden{display:none!important}#cliptools a,#cliptools button{display:inline-block;background:#b6f36a;color:#071522;border:0;border-radius:9px;padding:12px 16px;font-weight:900;text-decoration:none;font-size:12px}
 @media(max-width:650px){#bottom{grid-template-columns:repeat(5,minmax(0,1fr))}#bottom .action{font-size:8px;padding:9px 2px}}
+
+#joystick{display:none;position:fixed;left:16px;bottom:16px;z-index:28;width:142px;height:164px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#stick-ring{position:absolute;left:4px;bottom:16px;width:128px;height:128px;border-radius:50%;border:2px solid rgba(117,231,245,.68);background:radial-gradient(circle at 35% 30%,rgba(70,160,180,.3),rgba(3,15,27,.82) 72%);box-shadow:0 0 28px #42d9ef33,inset 0 0 20px #4ce6f422;display:grid;place-items:center}
+#stick-ring:before,#stick-ring:after{content:"";position:absolute;background:#7de7ef33}
+#stick-ring:before{width:1px;height:78%;left:50%;top:11%}#stick-ring:after{height:1px;width:78%;top:50%;left:11%}
+#stick-knob{position:absolute;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#c6fbff,#3ca9c4 55%,#123a50);border:2px solid #d0fbff;box-shadow:0 5px 18px #0009,0 0 18px #52e6f5aa;z-index:2}
+#joystick span{position:absolute;bottom:0;left:0;width:136px;text-align:center;color:#c4edf1;font-size:8px;letter-spacing:.16em;text-shadow:0 2px 4px #000}
+@media(max-width:650px){#joystick{display:block}#controls{display:none!important}#vertical{right:12px;bottom:16px}#bottom{bottom:126px}}
+@media(max-width:380px){#joystick{transform:scale(.88);transform-origin:bottom left;left:8px;bottom:8px}}
 </style>
 </head>
 <body>
@@ -84,6 +93,7 @@
  <div class="rightstack"><div class="mini glass"><small>BATTERY</small><strong id="batterytext">100%</strong><div class="battery"><i id="batterybar"></i></div></div><div class="mini glass"><small>ALTITUDE</small><strong id="altitude">12 m</strong></div><div class="mini glass"><small>FLIGHT SPEED</small><strong id="speed">0 km/h</strong></div></div>
  <div id="toast"></div>
  <div id="maphint">WASD / ARROWS to fly · SPACE rise · SHIFT descend · E interact</div>
+ <div id="joystick" aria-label="Drone flight joystick"><div id="stick-ring"><div id="stick-knob"></div></div><span>FLIGHT JOYSTICK</span></div>
  <div id="controls"><button class="pad" data-hold="left">←</button><button class="pad" data-hold="back">↓</button><button class="pad" data-hold="forward">↑</button><button class="pad" data-hold="right">→</button></div>
  <div id="vertical"><button class="verticalbtn" data-hold="up">RISE +</button><button class="verticalbtn" data-hold="down">DESCEND −</button></div>
  <div id="bottom"><button class="action" id="camera">CAMERA</button><button class="action" id="garagebtn">GARAGE</button><button class="action" id="storebtn">STORE</button><button class="action" id="recordbtn">● RECORD</button><button class="action primary" id="interact">PICK UP</button></div>
@@ -104,18 +114,32 @@
 import * as THREE from 'three';
 const root=document.getElementById('game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9ebbc9);scene.fog=new THREE.Fog(0x9ebbc9,105,390);
+
+/* Enhanced sky dome, sun disc and procedural cloud banks. */
+const skyCanvas=document.createElement('canvas');skyCanvas.width=512;skyCanvas.height=256;const skyCtx=skyCanvas.getContext('2d');
+const skyGrad=skyCtx.createLinearGradient(0,0,0,256);skyGrad.addColorStop(0,'#183d68');skyGrad.addColorStop(.48,'#70a9c4');skyGrad.addColorStop(1,'#d8d9c6');skyCtx.fillStyle=skyGrad;skyCtx.fillRect(0,0,512,256);
+const skyTex=new THREE.CanvasTexture(skyCanvas);scene.add(new THREE.Mesh(new THREE.SphereGeometry(620,32,20),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,depthWrite:false})));
+const sunDisc=new THREE.Mesh(new THREE.SphereGeometry(12,24,16),new THREE.MeshBasicMaterial({color:0xffedc2}));sunDisc.position.set(-190,150,-280);scene.add(sunDisc);
+const cloudMat=new THREE.MeshStandardMaterial({color:0xf0f6f4,roughness:1,transparent:true,opacity:.78});
+for(let i=0;i<18;i++){const cloud=new THREE.Group();cloud.position.set(Math.sin(i*18.7)*260,75+(i%4)*13,Math.cos(i*31.1)*280);const pieces=3+(i%4);for(let j=0;j<pieces;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(5+(j%3)*2,10,8),cloudMat);puff.scale.set(1.6,.55,1);puff.position.set((j-(pieces-1)/2)*7,Math.sin(j*2)*1.2,Math.cos(j*3)*2);cloud.add(puff)}scene.add(cloud)}
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdff5ff,0x536b54,2.0));const sun=new THREE.DirectionalLight(0xffefcf,3.0);sun.position.set(-70,120,55);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;scene.add(sun);
 const mat=(color,rough=.85,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const grass=mat(0x718b70),asphalt=mat(0x303d49),roadline=mat(0xd8d9ca),sidewalk=mat(0x9da7a3),glass=mat(0x5b7f91,.35,.2),roof=mat(0x64737a),white=mat(0xe5e7e4),dark=mat(0x17232b,.4,.4),cyan=mat(0x45e4f4,.3,.35),orange=mat(0xffad53,.45,.1);
+
+/* Procedural turf texture adds ground detail without external assets. */
+const turfCanvas=document.createElement('canvas');turfCanvas.width=512;turfCanvas.height=512;const turfCtx=turfCanvas.getContext('2d');turfCtx.fillStyle='#718b70';turfCtx.fillRect(0,0,512,512);
+let turfSeed=48271;const turfRand=()=>{turfSeed=(turfSeed*16807)%2147483647;return(turfSeed-1)/2147483646};
+for(let i=0;i<4200;i++){const x=turfRand()*512,y=turfRand()*512,r=.35+turfRand()*2.2;turfCtx.fillStyle=turfRand()>.5?'rgba(190,205,139,.13)':'rgba(22,65,45,.12)';turfCtx.beginPath();turfCtx.arc(x,y,r,0,Math.PI*2);turfCtx.fill()}
+const turfTex=new THREE.CanvasTexture(turfCanvas);turfTex.wrapS=turfTex.wrapT=THREE.RepeatWrapping;turfTex.repeat.set(34,34);turfTex.colorSpace=THREE.SRGBColorSpace;grass.map=turfTex;grass.color.set(0xffffff);grass.roughness=1;
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),grass);ground.rotation.x=-Math.PI/2;ground.position.y=-.8;ground.receiveShadow=true;scene.add(ground);
 function box(w,h,d,m,x,y,z,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;scene.add(o);return o}
 function cylinder(r1,r2,h,m,x,y,z,segments=16){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 const roadMat=asphalt;
 for(let i=-3;i<=3;i++){let z=i*48;box(650,.12,13,roadMat,0,-.55,z,false);box(650,.14,1,sidewalk,0,-.47,z+7.4,false);box(650,.14,1,sidewalk,0,-.47,z-7.4,false);for(let x=-310;x<320;x+=16)box(7,.025,.18,roadline,x,-.475,z,false);let x=i*48;box(13,.12,650,roadMat,x,-.54,0,false);box(1,.14,650,sidewalk,x+7.4,-.46,0,false);box(1,.14,650,sidewalk,x-7.4,-.46,0,false);for(let z2=-310;z2<320;z2+=16)box(.18,.025,7,roadline,x,-.465,z2,false)}
 // River and bridges
-const water=new THREE.Mesh(new THREE.PlaneGeometry(42,650),new THREE.MeshStandardMaterial({color:0x3c91ad,roughness:.25,metalness:.2,transparent:true,opacity:.88}));water.rotation.x=-Math.PI/2;water.position.set(120,-.38,0);scene.add(water);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(42,650),new THREE.MeshPhysicalMaterial({color:0x287f9e,roughness:.16,metalness:.24,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.94}));water.rotation.x=-Math.PI/2;water.position.set(120,-.38,0);scene.add(water);
 for(let z=-240;z<=240;z+=48){box(45,.6,14,mat(0x727e82),120,.1,z);for(let x=99;x<142;x+=7)box(.4,1,.4,white,x,.85,z-5,false)}
 // City blocks with variation and roof details
 const colors=[0x9da9ac,0x657b88,0xc0b9a8,0x7f9298,0x9b8f82,0x536a78,0xb7c0bc];
@@ -134,6 +158,10 @@ const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.65,2.8),dark);body.castShad
 const nose=new THREE.Mesh(new THREE.BoxGeometry(1.35,.38,.85),white);nose.position.set(0,.05,-1.5);drone.add(nose);
 const cargo=new THREE.Mesh(new THREE.BoxGeometry(1.05,.85,1.05),orange);cargo.position.set(0,-.7,.1);cargo.visible=false;drone.add(cargo);
 const arms=[];for(const sx of [-1,1])for(const sz of [-1,1]){let arm=new THREE.Mesh(new THREE.BoxGeometry(.18,.18,2.1),dark);arm.position.set(sx*1.2,0,sz*.85);arm.rotation.y=sx*sz*.48;drone.add(arm);let rotor=new THREE.Group();rotor.position.set(sx*2.0,.25,sz*1.5);drone.add(rotor);let hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.15,12),cyan);rotor.add(hub);let blade=new THREE.Mesh(new THREE.BoxGeometry(2.1,.05,.16),mat(0xb7d6df,.3,.4));rotor.add(blade);arms.push(rotor)}
+/* Landing skids and navigation lamps make the aircraft read more clearly. */
+for(const sx of [-.72,.72]){const leg=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.75,10),dark);leg.position.set(sx,-.55,.35);drone.add(leg);const foot=new THREE.Mesh(new THREE.BoxGeometry(.16,.08,1.05),dark);foot.position.set(sx,-.92,.35);drone.add(foot)}
+const navRed=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0xff334d}));navRed.position.set(-1.1,.18,-.65);drone.add(navRed);
+const navGreen=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),new THREE.MeshBasicMaterial({color:0x4dff9a}));navGreen.position.set(1.1,.18,-.65);drone.add(navGreen);
 const droneLight=new THREE.PointLight(0x52e8f3,2,15);droneLight.position.set(0,1,0);drone.add(droneLight);
 let pos=new THREE.Vector3(-18,12,24),vel=new THREE.Vector3(),yaw=0,battery=100,cash=Number(localStorage.jixxeoDroneCash||0),xp=Number(localStorage.jixxeoDroneXP||0),deliveries=Number(localStorage.jixxeoDroneDeliveries||0),batteryLevel=Number(localStorage.jixxeoDroneBattery||0),motorLevel=Number(localStorage.jixxeoDroneMotor||0),frameLevel=Number(localStorage.jixxeoDroneFrame||0),hasPackage=false,jobDone=false,started=false,thirdPerson=true,toastTimer=0;
 const keys={};const holds={};addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyE')interact()});addEventListener('keyup',e=>keys[e.code]=false);
@@ -155,6 +183,20 @@ document.querySelectorAll('[data-hold]').forEach(b=>b.addEventListener('click',e
  drone.position.copy(pos);drone.rotation.y=yaw;updateHUD();showToast('Flight control · '+k.toUpperCase());
 }));
 
+
+/* Analog joystick: forward/back controls thrust; left/right steers the drone. */
+const joystickState={x:0,y:0,active:false,pointerId:null};
+const joystick=document.getElementById('joystick'),stickRing=document.getElementById('stick-ring'),stickKnob=document.getElementById('stick-knob');
+function moveStick(clientX,clientY){
+ const r=stickRing.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=43;
+ const dx=clientX-cx,dy=clientY-cy,len=Math.hypot(dx,dy),scale=len>max?max/len:1,x=dx*scale,y=dy*scale;
+ joystickState.x=THREE.MathUtils.clamp(x/max,-1,1);joystickState.y=THREE.MathUtils.clamp(y/max,-1,1);
+ stickKnob.style.transform='translate('+x+'px,'+y+'px)';
+}
+function releaseStick(e){if(e&&joystickState.pointerId!==null&&e.pointerId!==joystickState.pointerId)return;joystickState.x=0;joystickState.y=0;joystickState.active=false;joystickState.pointerId=null;stickKnob.style.transform='translate(0,0)'}
+joystick.addEventListener('pointerdown',e=>{if(!started){started=true;document.getElementById('panel').classList.add('hidden');showToast('Flight started')}e.preventDefault();joystickState.active=true;joystickState.pointerId=e.pointerId;try{joystick.setPointerCapture(e.pointerId)}catch{}moveStick(e.clientX,e.clientY)});
+joystick.addEventListener('pointermove',e=>{if(joystickState.active&&e.pointerId===joystickState.pointerId){e.preventDefault();moveStick(e.clientX,e.clientY)}});
+joystick.addEventListener('pointerup',releaseStick);joystick.addEventListener('pointercancel',releaseStick);joystick.addEventListener('lostpointercapture',releaseStick);
 function showToast(t){const el=document.getElementById('toast');el.textContent=t;el.style.opacity=1;toastTimer=2.4}
 function updateHUD(){document.getElementById('cash').textContent='$'+Math.floor(cash);document.getElementById('level').textContent='LVL '+(1+Math.floor(xp/250));document.getElementById('deliveries').textContent=deliveries;document.getElementById('batterytext').textContent=Math.round(battery)+'%';document.getElementById('batterybar').style.width=battery+'%';document.getElementById('altitude').textContent=Math.max(0,Math.round(pos.y))+' m';document.getElementById('speed').textContent=Math.round(vel.length()*3.6)+' km/h';document.getElementById('missionstate').textContent=jobDone?'CONTRACT COMPLETE':hasPackage?'PACKAGE ON BOARD':'AVAILABLE CONTRACT';document.getElementById('missiontitle').textContent=jobDone?'Next contract loading':hasPackage?'Deliver to Riverside Tower':'Downtown Express';document.getElementById('missiondesc').textContent=jobDone?'Excellent flying. Your next job is ready.':hasPackage?'Fly to the green Riverside landing pad.':'Land near the blue depot pad and press PICK UP to collect the parcel.';document.getElementById('interact').textContent=jobDone?'NEW JOB':hasPackage?'DROP PACKAGE':'PICK UP'}
 function save(){localStorage.jixxeoDroneCash=cash;localStorage.jixxeoDroneXP=xp;localStorage.jixxeoDroneDeliveries=deliveries;localStorage.jixxeoDroneBattery=batteryLevel;localStorage.jixxeoDroneMotor=motorLevel;localStorage.jixxeoDroneFrame=frameLevel}
@@ -236,7 +278,7 @@ const clock=new THREE.Clock(); // Required by the animation loop; without this t
 // Initialize the camera immediately so the world is visible before the first animation frame.
 camera.position.set(pos.x+13,pos.y+7,pos.z+13);camera.lookAt(pos);
 renderer.render(scene,camera);
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(joystickState.active){f=-joystickState.y;s=joystickState.x;}if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
 let yawInput=(s*.8);yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let accel=forward.multiplyScalar(f*15).add(right.multiplyScalar(-s*5));vel.addScaledVector(accel,dt);vel.y+=(v*10-vel.y*.65)*dt;vel.multiplyScalar(Math.pow(.94,dt*60));let max=20+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
 battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12);battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
 drone.position.copy(pos);drone.rotation.set(THREE.MathUtils.lerp(drone.rotation.x,-vel.z*.025+(-f*.12),.12),yaw,THREE.MathUtils.lerp(drone.rotation.z,vel.x*.025+s*.12,.12));arms.forEach((r,i)=>{r.rotation.y+=dt*(35+i*.2)});cargo.position.y=-.7+Math.sin(performance.now()*.004)*.025;updateHUD();
