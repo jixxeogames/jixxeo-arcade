@@ -274,7 +274,7 @@ export default {async fetch(request,env){
     }
     if(path==="/admin-survive-song"||path==="/admin-survive-song/"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
-      return env.ASSETS.fetch(new Request(new URL("/games/survive-the-song/admin.html",request.url),{method:"GET",headers:request.headers}));
+      const admin=await env.DB.prepare("SELECT content,content_type FROM game_files WHERE game_id=? AND file_path=?").bind("survive-the-song","admin.html").first();if(!admin)return bad("Music admin panel is not installed.",404);return new Response(admin.content,{headers:{"content-type":admin.content_type,"cache-control":"no-store","x-robots-tag":"noindex"}});
     }
     if(path==="/admin.html"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
