@@ -172,6 +172,37 @@ export default {async fetch(request,env){
     }
     if(path==="/api/games"&&request.method==="GET")return json(await listGames(env,false));
     if(path==="/api/games/play"&&request.method==="POST"){if(env.PAYPAL_MEMBERSHIP_ENABLED==="true"&&!(await hasOwnerSession(request,env))){const member=await activeMembership(request,env);if(!member)return bad("JIXXEO Arcade membership required.",403);}const body=await request.json(),gameId=String(body.gameId||"");if(!validId(gameId))return bad("Invalid game.");const game=await env.DB.prepare("SELECT id FROM games WHERE id=? AND published=1").bind(gameId).first();if(!game)return bad("Game not found.",404);await env.DB.prepare("INSERT INTO arcade_game_history(game_id,played_at) VALUES(?,?)").bind(gameId,Math.floor(Date.now()/1000)).run();return json({ok:true});}
+
+    // Jixxeo Survive the Song: public music catalog and protected admin music management.
+    if(path==="/api/survive-song/tracks"&&request.method==="GET"){
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_tracks(id TEXT PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,audio_key TEXT NOT NULL,duration REAL NOT NULL DEFAULT 0,chorus_json TEXT NOT NULL DEFAULT '[]',artwork_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      const {results=[]}=await env.DB.prepare("SELECT id,title,artist,duration,chorus_json,artwork_url FROM survive_song_tracks WHERE published=1 ORDER BY created_at DESC").all();
+      return json(results.map(t=>({...t,chorusTimes:JSON.parse(t.chorus_json||"[]")})));
+    }
+    if(path.startsWith("/api/survive-song/audio/")&&request.method==="GET"){
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_tracks(id TEXT PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,audio_key TEXT NOT NULL,duration REAL NOT NULL DEFAULT 0,chorus_json TEXT NOT NULL DEFAULT '[]',artwork_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      const id=decodeURIComponent(path.slice("/api/survive-song/audio/".length));
+      const track=await env.DB.prepare("SELECT audio_key FROM survive_song_tracks WHERE id=? AND published=1").bind(id).first();
+      if(!track)return bad("Track not found.",404);
+      const obj=await env.MUSIC.get(track.audio_key);if(!obj)return bad("Audio file not found.",404);
+      const headers=new Headers({"Content-Type":obj.httpMetadata?.contentType||"audio/mpeg","Cache-Control":"public, max-age=3600","Accept-Ranges":"bytes"});
+      if(obj.size)headers.set("Content-Length",String(obj.size));
+      return new Response(obj.body,{headers});
+    }
+    if(path==="/api/survive-song/score"&&request.method==="POST"){
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_scores(id TEXT PRIMARY KEY,pilot TEXT NOT NULL,track_id TEXT,score INTEGER NOT NULL,orbs INTEGER NOT NULL,seconds REAL NOT NULL,completed INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      let d;try{d=await request.json()}catch{return bad("Invalid score.",400)}
+      const pilot=String(d.pilot||"Pilot").replace(/[^A-Za-z0-9 _-]/g,"").slice(0,24)||"Pilot";
+      const trackId=String(d.trackId||"").slice(0,80),score=Number(d.score),orbs=Number(d.orbs),seconds=Number(d.seconds);
+      if(!Number.isSafeInteger(score)||score<0||score>100000000||!Number.isSafeInteger(orbs)||orbs<0||orbs>100000||!Number.isFinite(seconds)||seconds<0||seconds>7200)return bad("Invalid score values.",400);
+      await env.DB.prepare("INSERT INTO survive_song_scores(id,pilot,track_id,score,orbs,seconds,completed) VALUES(?,?,?,?,?,?,?)").bind(crypto.randomUUID(),pilot,trackId,score,orbs,seconds,d.completed?1:0).run();
+      return json({ok:true});
+    }
+    if(path==="/api/survive-song/leaderboard"&&request.method==="GET"){
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_scores(id TEXT PRIMARY KEY,pilot TEXT NOT NULL,track_id TEXT,score INTEGER NOT NULL,orbs INTEGER NOT NULL,seconds REAL NOT NULL,completed INTEGER NOT NULL DEFAULT 0,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      const {results=[]}=await env.DB.prepare("SELECT s.pilot,s.score,s.orbs,s.seconds,s.completed,t.title AS track_title FROM survive_song_scores s LEFT JOIN survive_song_tracks t ON t.id=s.track_id ORDER BY s.score DESC,s.completed DESC,s.created_at ASC LIMIT 50").all();
+      return json(results);
+    }
     if(path==="/api/games/stats"&&request.method==="GET"){const since=Math.floor(Date.now()/1000)-7*24*60*60;const [trending,mostPlayed]=await Promise.all([env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id AND h.played_at>=? WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").bind(since).all(),env.DB.prepare("SELECT g.id,g.name,COUNT(h.game_id) AS plays FROM games g LEFT JOIN arcade_game_history h ON h.game_id=g.id WHERE g.published=1 GROUP BY g.id ORDER BY plays DESC,g.name LIMIT 6").all()]);return json({trending:trending.results||[],mostPlayed:mostPlayed.results||[]});}
     if(path==="/api/tips/create"&&request.method==="POST"){
       if(!env.PAYPAL_CLIENT_ID||!env.PAYPAL_CLIENT_SECRET)return bad("PayPal is not configured.",503);
@@ -208,6 +239,43 @@ export default {async fetch(request,env){
       return json({ok:true,gameName:pending.game_name,amount:(pending.amount_cents/100).toFixed(2)});
     }
 
+
+    if(path==="/api/admin/survive-song/tracks"&&request.method==="GET"){
+      if(!owner(request,env))return bad("Owner access required.",403);
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS survive_song_tracks(id TEXT PRIMARY KEY,title TEXT NOT NULL,artist TEXT NOT NULL,audio_key TEXT NOT NULL,duration REAL NOT NULL DEFAULT 0,chorus_json TEXT NOT NULL DEFAULT '[]',artwork_url TEXT NOT NULL DEFAULT '',published INTEGER NOT NULL DEFAULT 1,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`).run();
+      const {results=[]}=await env.DB.prepare("SELECT id,title,artist,duration,chorus_json,artwork_url FROM survive_song_tracks ORDER BY created_at DESC").all();
+      return json(results.map(t=>({...t,chorusTimes:JSON.parse(t.chorus_json||"[]")})));
+    }
+    if(path==="/api/admin/survive-song/tracks"&&request.method==="POST"){
+      if(!owner(request,env))return bad("Owner access required.",403);
+      let form;try{form=await request.formData()}catch{return bad("Invalid upload form.",400)}
+      const file=form.get("audio"),title=String(form.get("title")||"").trim().slice(0,100),artist=String(form.get("artist")||"Jixxeo").trim().slice(0,100);
+      if(!title||!artist||!file||typeof file.arrayBuffer!=="function")return bad("Song title, artist and audio file are required.",400);
+      if(file.size<1||file.size>25*1024*1024)return bad("Audio uploads must be between 1 byte and 25 MB.",400);
+      const type=String(file.type||"").toLowerCase();
+      if(!["audio/mpeg","audio/mp3","audio/wav","audio/x-wav","audio/ogg","audio/mp4","audio/x-m4a","audio/aac"].includes(type))return bad("Use an MP3, WAV, OGG, M4A or AAC audio file.",400);
+      let chorus=[];try{chorus=String(form.get("chorus")||"").split(",").map(x=>Number(x.trim())).filter(x=>Number.isFinite(x)&&x>=0).slice(0,40).sort((a,b)=>a-b)}catch{}
+      const duration=Math.max(0,Math.min(7200,Number(form.get("duration")||0)||0));
+      const artwork=String(form.get("artwork")||"").trim().slice(0,500);
+      if(artwork){try{const u=new URL(artwork);if(u.protocol!=="https:")return bad("Artwork URL must use HTTPS.",400)}catch{return bad("Artwork URL is invalid.",400)}}
+      const id=crypto.randomUUID(),key="survive-the-song/"+id+"/"+String(file.name||"track").replace(/[^A-Za-z0-9._-]/g,"_");
+      await env.MUSIC.put(key,await file.arrayBuffer(),{httpMetadata:{contentType:type,cacheControl:"public, max-age=3600"},customMetadata:{trackId:id,title,artist}});
+      await env.DB.prepare("INSERT INTO survive_song_tracks(id,title,artist,audio_key,duration,chorus_json,artwork_url,published) VALUES(?,?,?,?,?,?,?,1)").bind(id,title,artist,key,duration,JSON.stringify(chorus),artwork).run();
+      return json({ok:true,id,title,artist},201);
+    }
+    const surviveTrackDelete=path.match(/^\\/api\\/admin\\/survive-song\\/tracks\\/([a-f0-9-]{36})$/);
+    if(surviveTrackDelete&&request.method==="DELETE"){
+      if(!owner(request,env))return bad("Owner access required.",403);
+      const track=await env.DB.prepare("SELECT audio_key FROM survive_song_tracks WHERE id=?").bind(surviveTrackDelete[1]).first();
+      if(!track)return bad("Track not found.",404);
+      await env.MUSIC.delete(track.audio_key);
+      await env.DB.prepare("DELETE FROM survive_song_tracks WHERE id=?").bind(surviveTrackDelete[1]).run();
+      return json({ok:true});
+    }
+    if(path==="/admin-survive-song"||path==="/admin-survive-song/"){
+      if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
+      return env.ASSETS.fetch(new Request(new URL("/games/survive-the-song/admin.html",request.url),request));
+    }
     if(path==="/admin.html"){
       if(!owner(request,env))return new Response("Owner access required. Sign in through your configured Cloudflare Access application.",{status:403});
       const ownerToken=await createOwnerSessionCookie(env);
