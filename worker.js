@@ -263,7 +263,7 @@ export default {async fetch(request,env){
       await env.DB.prepare("INSERT INTO survive_song_tracks(id,title,artist,audio_key,duration,chorus_json,artwork_url,published) VALUES(?,?,?,?,?,?,?,1)").bind(id,title,artist,key,duration,JSON.stringify(chorus),artwork).run();
       return json({ok:true,id,title,artist},201);
     }
-    const surviveTrackDelete=path.match(/^\\/api\\/admin\\/survive-song\\/tracks\\/([a-f0-9-]{36})$/);
+        const surviveTrackDelete=path.match(/^\/api\/admin\/survive-song\/tracks\/([a-f0-9-]{36})$/);
     if(surviveTrackDelete&&request.method==="DELETE"){
       if(!owner(request,env))return bad("Owner access required.",403);
       const track=await env.DB.prepare("SELECT audio_key FROM survive_song_tracks WHERE id=?").bind(surviveTrackDelete[1]).first();
