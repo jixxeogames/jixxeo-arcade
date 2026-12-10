@@ -149,31 +149,4 @@ renderer.render(scene,camera)}
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 updateHUD();
 </script>
-</body></html>+p.price+'</strong><button data-buy="'+p.code+'" '+(owned?'disabled':'')+'>'+(owned?'OWNED':'BUY NOW')+'</button></div>';}).join('');const vip=document.getElementById('vipbtn');vip.disabled=droneVip;vip.textContent=droneVip?'VIP ACTIVE':'JOIN VIP · $4.99/MO';}catch(e){box.innerHTML='<div class="storeitem">Store temporarily unavailable. Try again shortly.</div>';storeStatus(e.message);}}
-function openDroneStore(){document.getElementById('store').classList.remove('hidden');loadDroneStore();}
-document.getElementById('storebtn').onclick=openDroneStore;
-document.getElementById('closestore').onclick=()=>document.getElementById('store').classList.add('hidden');
-document.getElementById('closeStore').onclick=()=>document.getElementById('store').classList.add('hidden');
-document.getElementById('storeitems').addEventListener('click',async e=>{const b=e.target.closest('[data-buy]');if(!b)return;b.disabled=true;b.textContent='OPENING PAYPAL…';storeStatus('Creating secure checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:b.dataset.buy})});location.href=d.approvalUrl;}catch(x){storeStatus(x.message);b.disabled=false;b.textContent='BUY NOW';}});
-document.getElementById('vipbtn').onclick=async()=>{const b=document.getElementById('vipbtn');b.disabled=true;b.textContent='CONNECTING…';storeStatus('Preparing your secure monthly VIP subscription…');try{const d=await droneApi('/vip/create-subscription',{method:'POST',body:'{}'});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='JOIN VIP · $4.99/MO';}};
-document.querySelectorAll('[data-tip]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;storeStatus('Opening PayPal support checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:'support-tip',amountCents:Number(b.dataset.tip)})});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;}}));
-refreshDroneEntitlements();
-const paymentQuery=new URLSearchParams(location.search);
-if(paymentQuery.get('payment')==='success'){refreshDroneEntitlements().then(()=>showToast('PAYMENT VERIFIED · COSMETIC UNLOCKED'));history.replaceState({},'',location.pathname);}
-else if(paymentQuery.get('payment')==='cancelled'){showToast('PAYMENT CANCELLED');history.replaceState({},'',location.pathname);}
-else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE VERIFIED');history.replaceState({},'',location.pathname);}
-if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
-
-const clock=new THREE.Clock();const desiredCam=new THREE.Vector3();
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
-let yawInput=(s*.8);yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));let accel=forward.multiplyScalar(f*15).add(right.multiplyScalar(-s*5));vel.addScaledVector(accel,dt);vel.y+=(v*10-vel.y*.65)*dt;vel.multiplyScalar(Math.pow(.94,dt*60));let max=20+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
-battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12);battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
-drone.position.copy(pos);drone.rotation.set(THREE.MathUtils.lerp(drone.rotation.x,-vel.z*.025+(-f*.12),.12),yaw,THREE.MathUtils.lerp(drone.rotation.z,vel.x*.025+s*.12,.12));arms.forEach((r,i)=>{r.rotation.y+=dt*(35+i*.2)});cargo.position.y=-.7+Math.sin(performance.now()*.004)*.025;updateHUD();
-}
-let target=new THREE.Vector3(pos.x,pos.y,pos.z);if(thirdPerson){desiredCam.set(pos.x+Math.sin(yaw)*13,pos.y+7,pos.z+Math.cos(yaw)*13)}else{desiredCam.set(pos.x,pos.y+1.5,pos.z);target.set(pos.x-Math.sin(yaw)*30,pos.y,pos.z-Math.cos(yaw)*30)}camera.position.lerp(desiredCam,.08);camera.lookAt(target);
-if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.opacity=0}
-renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-updateHUD();
-</script>
 </body></html>
