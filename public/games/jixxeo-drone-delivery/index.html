@@ -75,7 +75,10 @@
  #maphint{display:none}
 }#recordbtn{border-color:#ff7373;color:#ffd6d6}#recordbtn.recording{background:#8b2020}
 #cliptools{position:fixed;z-index:100;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px;background:#071827f2;border:1px solid #55e7f5;border-radius:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 40px #0009}#cliptools.hidden{display:none!important}#cliptools a,#cliptools button{display:inline-block;background:#b6f36a;color:#071522;border:0;border-radius:9px;padding:12px 16px;font-weight:900;text-decoration:none;font-size:12px}
-@media(max-width:650px){#bottom{grid-template-columns:repeat(5,minmax(0,1fr));bottom:166px}#bottom .action{font-size:8px;padding:9px 2px}}
+@media(max-width:650px){
+ #bottom{left:50%;bottom:210px;width:min(340px,calc(100vw - 24px));max-width:none;transform:translateX(-50%);grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;z-index:24}
+ #bottom .action{font-size:10px;padding:11px 5px;min-height:42px}
+}
 
 #joystick{display:none;position:fixed;left:16px;bottom:16px;z-index:28;width:142px;height:164px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #stick-ring{position:absolute;left:4px;bottom:16px;width:128px;height:128px;border-radius:50%;border:2px solid rgba(117,231,245,.68);background:radial-gradient(circle at 35% 30%,rgba(70,160,180,.3),rgba(3,15,27,.82) 72%);box-shadow:0 0 28px #42d9ef33,inset 0 0 20px #4ce6f422;display:grid;place-items:center}
