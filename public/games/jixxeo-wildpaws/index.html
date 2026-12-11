@@ -25,6 +25,24 @@
  <div class="panel" id="intro"><div class="eyebrow">A SURVIVAL ADVENTURE</div><h1>THE WILD<br><span>STARTS SMALL.</span></h1><p>You are a tiny kitten, alone at the edge of a vast world. Explore the meadow, search for food and water, and find a safe place before night falls.</p><p class="small">Move with WASD / arrow keys or the touch pad. Hold SHIFT or tap RUN to sprint. Jump while moving to leap over low rocks. Hunt the quick and slow mice for food.</p><button class="start" id="begin">BEGIN YOUR STORY</button></div>
  <div class="panel" id="end" hidden><div class="eyebrow">YOUR FIRST DAY</div><h1>SAFE FOR<br><span>TONIGHT.</span></h1><p id="endText">You found a quiet place to rest.</p><button class="start" id="again">KEEP EXPLORING</button></div><div class="panel progress-panel" id="progressPanel" hidden><div class="progress-head"><div><div class="eyebrow">WILDPAWS PROGRESSION</div><h2>CAT DEVELOPMENT</h2></div><button class="progress-close" id="closeProgress" type="button">CLOSE ✕</button></div><div id="progressContent"></div></div>
 </div>
+<script>
+(function(){
+ const btn=document.getElementById('begin'),intro=document.getElementById('intro');
+ if(!btn||!intro)return;
+ btn.addEventListener('click',function(){
+  window.__wildpawsStartRequested=true;
+  intro.hidden=true;
+  let note=document.getElementById('bootNotice');
+  if(!note){note=document.createElement('div');note.id='bootNotice';note.style.cssText='position:fixed;z-index:99998;left:50%;top:50%;transform:translate(-50%,-50%);max-width:90%;padding:16px 20px;border-radius:14px;background:#101b18ee;border:1px solid #e8c77b;color:#fff;text-align:center;font:14px system-ui';note.textContent='Starting your adventure…';document.body.appendChild(note)}
+  window.dispatchEvent(new Event('wildpaws-start-requested'));
+  setTimeout(function(){
+   if(!window.__wildpawsReady){note.textContent='The game engine did not finish loading. Please tell me this message is showing.'}
+   else if(note.isConnected)note.remove();
+  },12000);
+ });
+ window.addEventListener('wildpaws-ready',function(){window.__wildpawsReady=true;const note=document.getElementById('bootNotice');if(note)note.remove()});
+})();
+</script>
 <script type="module">
 // Startup diagnostics: make failures visible instead of leaving a dead start screen.
 function showStartupError(message){
@@ -286,7 +304,10 @@ const biomeInfo={
 };
 function detectBiome(){const x=kitten.position.x,z=kitten.position.z;if(z>40)return "snow";if(x>38&&z>-38)return "desert";if(x< -40)return "swamp";if(z< -43)return "ember";return "woods"}
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-let stickX=0,stickY=0,started=false,hunger=82,thirst=76,energy=100,day=0,near=null,dogClock=0,jumpVelocity=0,onGround=true,running=false,resting=false,swimming=false,fishCaught=0;let currentSeason=-1,footprintClock=0;const seasonNames=['SPRING','SUMMER','AUTUMN','WINTER'];const pad=document.querySelector('#pad'),stick=document.querySelector('#stick');
+let stickX=0,stickY=0,started=false,hunger=82,thirst=76,energy=100,day=0,near=null,dogClock=0,jumpVelocity=0,onGround=true,running=false,resting=false,swimming=false,fishCaught=0;
+if(window.__wildpawsStartRequested){started=true;document.querySelector('#intro').hidden=true;}
+window.addEventListener('wildpaws-start-requested',()=>{started=true;document.querySelector('#intro').hidden=true;try{startBackgroundMusic()}catch(e){}try{setNatureSound(true)}catch(e){}});
+let currentSeason=-1,footprintClock=0;const seasonNames=['SPRING','SUMMER','AUTUMN','WINTER'];const pad=document.querySelector('#pad'),stick=document.querySelector('#stick');
 function padMove(e){const r=pad.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=35;if(l>m){dx=dx/l*m;dy=dy/l*m}stickX=dx/m;stickY=dy/m;stick.style.transform='translate('+dx+'px,'+dy+'px)'}
 pad.addEventListener('pointerdown',e=>{pad.setPointerCapture(e.pointerId);padMove(e)});pad.addEventListener('pointermove',e=>{if(e.buttons)padMove(e)});for(const ev of ['pointerup','pointercancel'])pad.addEventListener(ev,()=>{stickX=stickY=0;stick.style.transform=''});
 function toast(t){const el=document.querySelector('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1400)}
@@ -333,6 +354,6 @@ near=null;let best=3.2;for(const r of resources){if(r.got)continue;r.group.rotat
 const dogDist=kitten.position.distanceTo(dog.position);if(dogDist<3.2&&started){toast('A dog is close! Move away!');kitten.position.x+=(kitten.position.x-dog.position.x)*dt*1.5;kitten.position.z+=(kitten.position.z-dog.position.z)*dt*1.5}
 document.querySelector('#prompt').textContent=swimming?'SWIMMING · TAP FISH TO CATCH RIVER FISH':'Press E / TAP to interact';document.querySelector('#prompt').style.display=(near||swimming)&&started?'block':'none';if(started&&Math.floor(day*2)!==Math.floor((day-dt)*2))update();
 const season=Math.floor(day/240)%4;if(season!==currentSeason){currentSeason=season;const palettes=[{ground:0xffffff,grass:0x829b62,leaves:[0x456d48,0x587c4d,0x708b54]},{ground:0xf5f2d9,grass:0x91a75d,leaves:[0x4c7543,0x62874a,0x81975a]},{ground:0xe4cba8,grass:0x9a8655,leaves:[0x9a623d,0xb47743,0xc28a4f]},{ground:0xdde8eb,grass:0x73836b,leaves:[0x526b5b,0x637666,0x788777]}][season];if(activeBiome==="woods"){ground.material.color.setHex(palettes.ground);grassMat.color.setHex(palettes.grass);leafMats.forEach((m,i)=>m.color.setHex(palettes.leaves[i]));seasonalLeaves.forEach((leaf,i)=>leaf.material=leafMats[i%3])}flowerField.visible=season!==3;document.querySelector('#worldTime').textContent=seasonNames[season]+' · DAY'}snowCover.material.opacity=(season===3?.42:0)+(weatherMode===2?.16:0);const phase=(Math.sin(day*.035)+1)/2,night=1-phase;sun.intensity=.12+phase*2.25;sun.color.setRGB(1,.78+.2*phase,.62+.36*phase);sun.position.set(-18+Math.cos(day*.035)*26,8+phase*35,12);hemi.intensity=.28+phase*1.75;const skyTone=new THREE.Color(biomeInfo[activeBiome].sky);scene.background.copy(skyTone).multiplyScalar(.28+phase*.72);scene.fog.color.copy(scene.background);stars.material.opacity=Math.pow(night,1.4)*.95;moon.material.opacity=night;moon.visible=night>.12;document.querySelector('#worldTime').textContent=seasonNames[currentSeason]+' · '+(night>.62?'NIGHT':phase<.28?'DUSK':'DAY');weatherPoints.material.opacity=weatherMode===0?0:weatherMode===1?.72:.9;weatherPoints.material.color.setHex(weatherMode===1?0xb9d9ee:0xffffff);weatherPoints.material.size=weatherMode===1?.11:.19;const wp=weatherGeo.attributes.position;for(let i=0;i<600;i++){let x=wp.getX(i),y=wp.getY(i),z=wp.getZ(i);y-=dt*(weatherMode===1?18:weatherMode===2?2.8:0);if(weatherMode===1)x+=dt*1.8;if(y<0){y=28;x=(Math.random()-.5)*75;z=(Math.random()-.5)*75}wp.setXYZ(i,x,y,z)}wp.needsUpdate=true;weatherPoints.position.set(kitten.position.x,0,kitten.position.z);renderer.render(scene,camera)}
-animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});window.__wildpawsReady=true;window.dispatchEvent(new Event('wildpaws-ready'));
 </script>
 </body></html>
