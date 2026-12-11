@@ -85,11 +85,15 @@
 #joystick span{position:absolute;bottom:0;left:0;width:136px;text-align:center;color:#c4edf1;font-size:8px;letter-spacing:.16em;text-shadow:0 2px 4px #000}
 @media(max-width:650px){#joystick{display:block}#controls{display:none!important}#vertical{right:12px;bottom:16px}#bottom{bottom:126px}}
 @media(max-width:380px){#joystick{transform:scale(.88);transform-origin:bottom left;left:8px;bottom:8px}}
+#soundbtn{position:absolute;top:76px;left:16px;pointer-events:auto;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:#dffaff;font-weight:800;font-size:10px;letter-spacing:.1em}
+.fleetgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}.fleetcard{border:1px solid var(--line);background:#102432;border-radius:12px;padding:11px;min-width:0}.fleetcard b{display:block;font-size:12px}.fleetcard small{display:block;color:#9eb4c2;font-size:10px;line-height:1.5;margin:5px 0}.fleetcard button{width:100%;padding:8px;border:1px solid #4c8290;border-radius:8px;background:#173847;color:#c8f7fb;font-weight:800;font-size:10px}.fleetcard.active{border-color:#62e9f4;box-shadow:0 0 0 1px #62e9f455}.fleetcard.active button{background:#b6f36a;color:#0b1b20}
+@media(max-width:650px){.fleetgrid{grid-template-columns:1fr}.fleetcard{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}.fleetcard small{margin:3px 0}.fleetcard button{width:auto;min-width:88px}#soundbtn{top:70px;left:12px}}
 </style>
 </head>
 <body>
 <div id="game"></div>
 <div id="hud">
+ <button id="soundbtn" aria-label="Toggle drone sound">SOUND: ON</button>
  <div class="brand glass"><div class="logo">J</div><div><b>JIXXEO DRONE</b><small>DELIVERY NETWORK · OPEN WORLD</small></div></div>
  <div class="stats"><div class="stat glass"><small>WALLET</small><strong id="cash">$0</strong></div><div class="stat glass"><small>PILOT LEVEL</small><strong id="level">LVL 1</strong></div><div class="stat glass"><small>DELIVERIES</small><strong id="deliveries">0</strong></div></div>
  <div class="mission glass"><div class="eyebrow" id="missionstate">AVAILABLE CONTRACT</div><h3 id="missiontitle">Downtown Express</h3><p id="missiondesc">Collect the parcel at the blue depot, then deliver it to the glowing rooftop pad.</p><div class="progress"><i></i></div></div>
@@ -104,7 +108,7 @@
 </div>
 <div id="cliptools" class="hidden"><a id="clipdownload" download="jixxeo-drone-gameplay.webm">SAVE CLIP</a><button id="clipshare" type="button">SHARE CLIP</button></div>
 <div id="panel"><div class="modal glass"><div class="eyebrow">JIXXEO GAMES PRESENTS</div><h1>Own the sky.<br><span style="color:#62e8f0">Deliver the future.</span></h1><p>Take the controls of your first cargo drone. Explore a living 3D city, collect a parcel, and fly it to the customer. Build your delivery company one job at a time.</p><div class="modalgrid"><div class="feature"><b>OPEN CITY</b><small>Explore streets & rooftops</small></div><div class="feature"><b>FLIGHT PHYSICS</b><small>Momentum & battery use</small></div><div class="feature"><b>DELIVERY JOBS</b><small>Earn credits & XP</small></div><div class="feature"><b>DRONE GARAGE</b><small>Upgrade your fleet</small></div></div><button class="action primary" id="start" style="width:100%;padding:14px">START FLIGHT →</button><p style="font-size:10px;margin-bottom:0">Prototype 1.0 · Progress saves on this device</p></div></div>
-<div id="garage" class="hidden"><div class="garagecard glass"><div class="eyebrow">FLEET OPERATIONS</div><h2>Drone garage</h2><p style="color:#9eb4c2;font-size:12px">Upgrade your aircraft to fly faster, carry more and stay airborne longer.</p><div class="upgrade"><div><b>High-capacity battery</b><br><small>Increase flight endurance</small></div><button id="batteryupgrade">BUY $180</button></div><div class="upgrade"><div><b>Performance motors</b><br><small>Increase top speed</small></div><button id="motorupgrade">BUY $220</button></div><div class="upgrade"><div><b>Payload frame</b><br><small>Unlock heavier contracts</small></div><button id="frameupgrade">BUY $300</button></div><button class="action primary" id="closegarage" style="width:100%;margin-top:18px">BACK TO FLIGHT</button></div></div>
+<div id="garage" class="hidden"><div class="garagecard glass"><div class="eyebrow">FLEET OPERATIONS</div><h2>Drone fleet garage</h2><p style="color:#9eb4c2;font-size:12px">Own, select and customize aircraft for different kinds of delivery work.</p><div class="fleetgrid" id="fleetgrid"></div><div class="upgrade"><div><b>High-capacity battery</b><br><small>Increase flight endurance</small></div><button id="batteryupgrade">BUY $180</button></div><div class="upgrade"><div><b>Performance motors</b><br><small>Increase top speed</small></div><button id="motorupgrade">BUY $220</button></div><div class="upgrade"><div><b>Payload frame</b><br><small>Unlock heavier contracts</small></div><button id="frameupgrade">BUY $300</button></div><button class="action primary" id="closegarage" style="width:100%;margin-top:18px">BACK TO FLIGHT</button></div></div>
 <div id="store" class="hidden"><div class="storecard glass">
  <div class="storehead"><div><div class="eyebrow">JIXXEO FLIGHT SHOP</div><h2>Drone cosmetics</h2></div><button class="action" id="closestore">CLOSE ×</button></div>
  <p style="font-size:11px;color:#9eb4c2">The game stays free. Purchases are cosmetic only and never improve speed, battery, payload or mission rewards.</p>
@@ -216,10 +220,183 @@ function drawMiniMap(){const c=document.getElementById('minimap-canvas'),ctx=c.g
 function save(){localStorage.jixxeoDroneCash=cash;localStorage.jixxeoDroneXP=xp;localStorage.jixxeoDroneDeliveries=deliveries;localStorage.jixxeoDroneBattery=batteryLevel;localStorage.jixxeoDroneMotor=motorLevel;localStorage.jixxeoDroneFrame=frameLevel}
 function near(a,b,r){return pos.distanceTo(new THREE.Vector3(a,0,b))<r&&pos.y<7}
 function interact(){if(!started)return;if(jobDone){jobDone=false;pos.set(-18,12,24);vel.set(0,0,0);battery=Math.min(100, battery+18);showToast('New contract available · Return to the depot');updateHUD();return}if(!hasPackage&&near(activeRoute().pickup.x,activeRoute().pickup.z,8)){hasPackage=true;cargo.visible=true;showToast('Parcel secured · '+activeRoute().neighborhood+' destination marked');updateHUD()}else if(hasPackage&&near(activeRoute().drop.x,activeRoute().drop.z,9)){const reward=activeRoute().reward;hasPackage=false;cargo.visible=false;jobDone=true;deliveries++;cash+=reward+Math.floor(xp/20);xp+=100;showToast('DELIVERY COMPLETE · +else if(!hasPackage){showToast('Land on the blue pickup pad in '+activeRoute().neighborhood)}else{showToast('Find the green delivery pad in '+activeRoute().neighborhood)}}
+document.getElementById('interact').onclick=interact;document.getElementById('camera').onclick=()=>{thirdPerson=!thirdPerson;showToast(thirdPerson?'Chase camera':'Cockpit camera')};document.getElementById('garagebtn').onclick=()=>{renderFleet();document.getElementById('garage').classList.remove('hidden')};document.getElementById('closegarage').onclick=()=>document.getElementById('garage').classList.add('hidden');
+function upgrade(which,cost){if(cash<cost){showToast('Not enough credits yet');return}cash-=cost;if(which==='battery')batteryLevel++;if(which==='motor')motorLevel++;if(which==='frame')frameLevel++;save();updateHUD();showToast('Upgrade installed successfully')}
+document.getElementById('batteryupgrade').onclick=()=>upgrade('battery',180);document.getElementById('motorupgrade').onclick=()=>upgrade('motor',220);document.getElementById('frameupgrade').onclick=()=>upgrade('frame',300);
+function renderFleet(){const el=document.getElementById('fleetgrid');el.innerHTML='';fleet.forEach(f=>{const owned=ownedFleet.includes(f.id),active=selectedFleet===f.id,card=document.createElement('div');card.className='fleetcard'+(active?' active':'');card.innerHTML='<div><b>'+f.name+'</b><small>'+f.desc+'<br>'+f.capacity+' · Speed '+Math.round(f.speed*100)+'%</small></div><button>'+(active?'SELECTED':owned?'SELECT':'UNLOCK 
+
+
+
+/* Gameplay recorder: create a visible save/share action instead of forcing an automatic download,
+   which Android browsers can reject when a blob download is triggered without a direct tap. */
+let gameplayRecorder=null,gameplayChunks=[],recordingUrl=null,recordingFile=null;
+const recordButton=document.getElementById('recordbtn');
+const clipTools=document.getElementById('cliptools');
+const clipDownload=document.getElementById('clipdownload');
+const clipShare=document.getElementById('clipshare');
+function setRecordLabel(label){recordButton.textContent=label;}
+recordButton.addEventListener('click',()=>{
+ if(gameplayRecorder&&gameplayRecorder.state==='recording'){gameplayRecorder.stop();return;}
+ const gameCanvas=renderer.domElement;
+ if(!gameCanvas.captureStream||typeof MediaRecorder==='undefined'){showToast('This browser does not support in-game recording.');return;}
+ try{
+  const stream=gameCanvas.captureStream(24);
+  const mime=['video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  gameplayChunks=[];
+  gameplayRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  gameplayRecorder.ondataavailable=e=>{if(e.data&&e.data.size)gameplayChunks.push(e.data)};
+  gameplayRecorder.onerror=()=>{storeStatus?.('Recording failed in this browser');};
+  gameplayRecorder.onstop=()=>{
+   const blob=new Blob(gameplayChunks,{type:gameplayRecorder.mimeType||'video/webm'});
+   stream.getTracks().forEach(t=>t.stop());
+   if(!blob.size){setRecordLabel('● RECORD');showToast('No video data was captured.');return;}
+   if(recordingUrl)URL.revokeObjectURL(recordingUrl);
+   recordingUrl=URL.createObjectURL(blob);
+   recordingFile=new File([blob],'jixxeo-drone-gameplay.webm',{type:blob.type});
+   clipDownload.href=recordingUrl;
+   clipDownload.download='jixxeo-drone-gameplay.webm';
+   clipTools.classList.remove('hidden');
+   clipShare.style.display=(navigator.share&&navigator.canShare&&navigator.canShare({files:[recordingFile]}))?'inline-block':'none';
+   setRecordLabel('● RECORD');
+   showToast('Recording ready. Tap SAVE CLIP below.');
+  };
+  gameplayRecorder.start(1000);setRecordLabel('■ STOP');showToast('Recording gameplay · Tap STOP when finished');
+ }catch(e){setRecordLabel('● RECORD');showToast('Could not start recording: '+e.message);}
+});
+clipShare.addEventListener('click',async()=>{
+ if(!recordingFile)return;
+ try{await navigator.share({files:[recordingFile],title:'Jixxeo Drone Delivery gameplay'});}
+ catch(e){if(e.name!=='AbortError')showToast('Sharing unavailable. Tap SAVE CLIP instead.');}
+});
+const DRONE_API='https://jixxeo-universe.jixxeoapp.workers.dev/api/drone-delivery';
+let dronePlayerToken=localStorage.getItem('jixxeoDronePlayerToken');
+if(!/^[a-f0-9]{64}$/i.test(dronePlayerToken||'')){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);dronePlayerToken=Array.from(bytes).map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('jixxeoDronePlayerToken',dronePlayerToken);}
+let droneOwned=[],droneVip=false,droneCatalog=[];
+async function droneApi(path,options={}){const headers=Object.assign({'X-Jixxeo-Player':dronePlayerToken},options.headers||{});if(options.body)headers['Content-Type']='application/json';const response=await fetch(DRONE_API+path,Object.assign({method:'GET',headers,mode:'cors',credentials:'omit'},options));let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||'Payment request failed.');return data;}
+function applyDroneCosmetics(){if(droneOwned.includes('skin-neon')){body.material=mat(0x197d9b,.32,.5);nose.material=mat(0x7deaff,.28,.35);}if(droneOwned.includes('finish-carbon')){body.material=mat(0x18232d,.28,.82);nose.material=mat(0x344957,.35,.65);}if(droneOwned.includes('trail-aurora'))droneLight.color.set(0xb875ff);}
+async function refreshDroneEntitlements(){try{const d=await droneApi('/entitlements');droneOwned=d.items||[];droneVip=!!d.vipActive;applyDroneCosmetics();}catch(e){console.warn('Drone entitlements unavailable',e.message);}}
+function storeStatus(message){document.getElementById('storestatus').textContent=message;}
+async function loadDroneStore(){const box=document.getElementById('storeitems');try{const [catalog]=await Promise.all([droneApi('/catalog'),refreshDroneEntitlements()]);droneCatalog=catalog.products||[];box.innerHTML=droneCatalog.map(p=>{const owned=droneOwned.includes(p.code)||droneOwned.includes('cosmetic-bundle');return '<div class="storeitem"><b>'+p.name+'</b><small>'+p.description+'</small><strong>$'+p.price+'</strong><button data-buy="'+p.code+'" '+(owned?'disabled':'')+'>'+(owned?'OWNED':'BUY NOW')+'</button></div>';}).join('');const vip=document.getElementById('vipbtn');vip.disabled=false;vip.textContent=droneVip?'CANCEL VIP':'JOIN VIP · $4.99/MO';}catch(e){box.innerHTML='<div class="storeitem">Store temporarily unavailable. Try again shortly.</div>';storeStatus(e.message);}}
+function openDroneStore(){document.getElementById('store').classList.remove('hidden');loadDroneStore();}
+document.getElementById('storebtn').onclick=openDroneStore;
+document.getElementById('closestore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('closeStore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('storeitems').addEventListener('click',async e=>{const b=e.target.closest('[data-buy]');if(!b)return;b.disabled=true;b.textContent='OPENING PAYPAL…';storeStatus('Creating secure checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:b.dataset.buy})});location.href=d.approvalUrl;}catch(x){storeStatus(x.message);b.disabled=false;b.textContent='BUY NOW';}});
+document.getElementById('vipbtn').onclick=async()=>{const b=document.getElementById('vipbtn');b.disabled=true;if(droneVip){b.textContent='CANCELLING…';storeStatus('Cancelling your VIP membership…');try{await droneApi('/vip/cancel',{method:'POST',body:'{}'});await refreshDroneEntitlements();storeStatus('VIP membership cancelled.');await loadDroneStore();}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='CANCEL VIP';}}else{b.textContent='CONNECTING…';storeStatus('Preparing your secure monthly VIP subscription…');try{const d=await droneApi('/vip/create-subscription',{method:'POST',body:'{}'});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='JOIN VIP · $4.99/MO';}}};
+document.querySelectorAll('[data-tip]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;storeStatus('Opening PayPal support checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:'support-tip',amountCents:Number(b.dataset.tip)})});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;}}));
+refreshDroneEntitlements();
+const paymentQuery=new URLSearchParams(location.search);
+if(paymentQuery.get('payment')==='success'){refreshDroneEntitlements().then(()=>showToast('PAYMENT VERIFIED · COSMETIC UNLOCKED'));history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='cancelled'){showToast('PAYMENT CANCELLED');history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE VERIFIED');history.replaceState({},'',location.pathname);}
+if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
+
+const desiredCam=new THREE.Vector3();
+const clock=new THREE.Clock(); // Required by the animation loop; without this the first frame throws and flight never updates.
+// Initialize the camera immediately so the world is visible before the first animation frame.
+camera.position.set(pos.x+13,pos.y+7,pos.z+13);camera.lookAt(pos);
+renderer.render(scene,camera);
+let lastMapDraw=0;function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(joystickState.active){f=-joystickState.y;s=-joystickState.x;}if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
+let yawInput=s*(.95+Math.min(vel.length()/32,.55));yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));let accel=forward.multiplyScalar(f*(17+motorLevel*1.2));vel.addScaledVector(accel,dt);vel.y+=(v*13-vel.y*1.9)*dt;vel.multiplyScalar(Math.pow(.982,dt*60));let max=(24+motorLevel*4)*activeAircraft().speed;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-405,405);pos.z=THREE.MathUtils.clamp(pos.z,-405,405);
+battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12)/activeAircraft().battery;battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
+drone.position.copy(pos);drone.rotation.set(THREE.MathUtils.lerp(drone.rotation.x,-vel.z*.025+(-f*.12),.12),yaw,THREE.MathUtils.lerp(drone.rotation.z,vel.x*.025+s*.12,.12));arms.forEach((r,i)=>{r.rotation.y+=dt*(35+i*.2)});cargo.position.y=-.7+Math.sin(performance.now()*.004)*.025;updateHUD();
+}
+let target=new THREE.Vector3(pos.x,pos.y,pos.z);if(thirdPerson){desiredCam.set(pos.x+Math.sin(yaw)*13,pos.y+7,pos.z+Math.cos(yaw)*13)}else{desiredCam.set(pos.x,pos.y+1.5,pos.z);target.set(pos.x-Math.sin(yaw)*30,pos.y,pos.z-Math.cos(yaw)*30)}camera.position.lerp(desiredCam,.08);camera.lookAt(target);
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.opacity=0}
+renderer.render(scene,camera);if(performance.now()-lastMapDraw>180){drawMiniMap();lastMapDraw=performance.now()}}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+updateHUD();
+</script>
+</body></html>+reward+' · +100 XP');save();updateHUD()}else if(!hasPackage){showToast('Land near the blue depot pad to collect your parcel')}else{showToast('Find the green landing pad at Riverside Tower')}}
 document.getElementById('interact').onclick=interact;document.getElementById('camera').onclick=()=>{thirdPerson=!thirdPerson;showToast(thirdPerson?'Chase camera':'Cockpit camera')};document.getElementById('garagebtn').onclick=()=>document.getElementById('garage').classList.remove('hidden');document.getElementById('closegarage').onclick=()=>document.getElementById('garage').classList.add('hidden');
 function upgrade(which,cost){if(cash<cost){showToast('Not enough credits yet');return}cash-=cost;if(which==='battery')batteryLevel++;if(which==='motor')motorLevel++;if(which==='frame')frameLevel++;save();updateHUD();showToast('Upgrade installed successfully')}
 document.getElementById('batteryupgrade').onclick=()=>upgrade('battery',180);document.getElementById('motorupgrade').onclick=()=>upgrade('motor',220);document.getElementById('frameupgrade').onclick=()=>upgrade('frame',300);
 document.getElementById('start').onclick=()=>{started=true;document.getElementById('panel').classList.add('hidden');showToast('Flight systems online · Let’s deliver');updateHUD()};
+
+
+
+/* Gameplay recorder: create a visible save/share action instead of forcing an automatic download,
+   which Android browsers can reject when a blob download is triggered without a direct tap. */
+let gameplayRecorder=null,gameplayChunks=[],recordingUrl=null,recordingFile=null;
+const recordButton=document.getElementById('recordbtn');
+const clipTools=document.getElementById('cliptools');
+const clipDownload=document.getElementById('clipdownload');
+const clipShare=document.getElementById('clipshare');
+function setRecordLabel(label){recordButton.textContent=label;}
+recordButton.addEventListener('click',()=>{
+ if(gameplayRecorder&&gameplayRecorder.state==='recording'){gameplayRecorder.stop();return;}
+ const gameCanvas=renderer.domElement;
+ if(!gameCanvas.captureStream||typeof MediaRecorder==='undefined'){showToast('This browser does not support in-game recording.');return;}
+ try{
+  const stream=gameCanvas.captureStream(24);
+  const mime=['video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  gameplayChunks=[];
+  gameplayRecorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+  gameplayRecorder.ondataavailable=e=>{if(e.data&&e.data.size)gameplayChunks.push(e.data)};
+  gameplayRecorder.onerror=()=>{storeStatus?.('Recording failed in this browser');};
+  gameplayRecorder.onstop=()=>{
+   const blob=new Blob(gameplayChunks,{type:gameplayRecorder.mimeType||'video/webm'});
+   stream.getTracks().forEach(t=>t.stop());
+   if(!blob.size){setRecordLabel('● RECORD');showToast('No video data was captured.');return;}
+   if(recordingUrl)URL.revokeObjectURL(recordingUrl);
+   recordingUrl=URL.createObjectURL(blob);
+   recordingFile=new File([blob],'jixxeo-drone-gameplay.webm',{type:blob.type});
+   clipDownload.href=recordingUrl;
+   clipDownload.download='jixxeo-drone-gameplay.webm';
+   clipTools.classList.remove('hidden');
+   clipShare.style.display=(navigator.share&&navigator.canShare&&navigator.canShare({files:[recordingFile]}))?'inline-block':'none';
+   setRecordLabel('● RECORD');
+   showToast('Recording ready. Tap SAVE CLIP below.');
+  };
+  gameplayRecorder.start(1000);setRecordLabel('■ STOP');showToast('Recording gameplay · Tap STOP when finished');
+ }catch(e){setRecordLabel('● RECORD');showToast('Could not start recording: '+e.message);}
+});
+clipShare.addEventListener('click',async()=>{
+ if(!recordingFile)return;
+ try{await navigator.share({files:[recordingFile],title:'Jixxeo Drone Delivery gameplay'});}
+ catch(e){if(e.name!=='AbortError')showToast('Sharing unavailable. Tap SAVE CLIP instead.');}
+});
+const DRONE_API='https://jixxeo-universe.jixxeoapp.workers.dev/api/drone-delivery';
+let dronePlayerToken=localStorage.getItem('jixxeoDronePlayerToken');
+if(!/^[a-f0-9]{64}$/i.test(dronePlayerToken||'')){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);dronePlayerToken=Array.from(bytes).map(x=>x.toString(16).padStart(2,'0')).join('');localStorage.setItem('jixxeoDronePlayerToken',dronePlayerToken);}
+let droneOwned=[],droneVip=false,droneCatalog=[];
+async function droneApi(path,options={}){const headers=Object.assign({'X-Jixxeo-Player':dronePlayerToken},options.headers||{});if(options.body)headers['Content-Type']='application/json';const response=await fetch(DRONE_API+path,Object.assign({method:'GET',headers,mode:'cors',credentials:'omit'},options));let data={};try{data=await response.json()}catch{}if(!response.ok)throw Error(data.error||'Payment request failed.');return data;}
+function applyDroneCosmetics(){if(droneOwned.includes('skin-neon')){body.material=mat(0x197d9b,.32,.5);nose.material=mat(0x7deaff,.28,.35);}if(droneOwned.includes('finish-carbon')){body.material=mat(0x18232d,.28,.82);nose.material=mat(0x344957,.35,.65);}if(droneOwned.includes('trail-aurora'))droneLight.color.set(0xb875ff);}
+async function refreshDroneEntitlements(){try{const d=await droneApi('/entitlements');droneOwned=d.items||[];droneVip=!!d.vipActive;applyDroneCosmetics();}catch(e){console.warn('Drone entitlements unavailable',e.message);}}
+function storeStatus(message){document.getElementById('storestatus').textContent=message;}
+async function loadDroneStore(){const box=document.getElementById('storeitems');try{const [catalog]=await Promise.all([droneApi('/catalog'),refreshDroneEntitlements()]);droneCatalog=catalog.products||[];box.innerHTML=droneCatalog.map(p=>{const owned=droneOwned.includes(p.code)||droneOwned.includes('cosmetic-bundle');return '<div class="storeitem"><b>'+p.name+'</b><small>'+p.description+'</small><strong>$'+p.price+'</strong><button data-buy="'+p.code+'" '+(owned?'disabled':'')+'>'+(owned?'OWNED':'BUY NOW')+'</button></div>';}).join('');const vip=document.getElementById('vipbtn');vip.disabled=false;vip.textContent=droneVip?'CANCEL VIP':'JOIN VIP · $4.99/MO';}catch(e){box.innerHTML='<div class="storeitem">Store temporarily unavailable. Try again shortly.</div>';storeStatus(e.message);}}
+function openDroneStore(){document.getElementById('store').classList.remove('hidden');loadDroneStore();}
+document.getElementById('storebtn').onclick=openDroneStore;
+document.getElementById('closestore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('closeStore').onclick=()=>document.getElementById('store').classList.add('hidden');
+document.getElementById('storeitems').addEventListener('click',async e=>{const b=e.target.closest('[data-buy]');if(!b)return;b.disabled=true;b.textContent='OPENING PAYPAL…';storeStatus('Creating secure checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:b.dataset.buy})});location.href=d.approvalUrl;}catch(x){storeStatus(x.message);b.disabled=false;b.textContent='BUY NOW';}});
+document.getElementById('vipbtn').onclick=async()=>{const b=document.getElementById('vipbtn');b.disabled=true;if(droneVip){b.textContent='CANCELLING…';storeStatus('Cancelling your VIP membership…');try{await droneApi('/vip/cancel',{method:'POST',body:'{}'});await refreshDroneEntitlements();storeStatus('VIP membership cancelled.');await loadDroneStore();}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='CANCEL VIP';}}else{b.textContent='CONNECTING…';storeStatus('Preparing your secure monthly VIP subscription…');try{const d=await droneApi('/vip/create-subscription',{method:'POST',body:'{}'});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;b.textContent='JOIN VIP · $4.99/MO';}}};
+document.querySelectorAll('[data-tip]').forEach(b=>b.addEventListener('click',async()=>{b.disabled=true;storeStatus('Opening PayPal support checkout…');try{const d=await droneApi('/create-order',{method:'POST',body:JSON.stringify({productCode:'support-tip',amountCents:Number(b.dataset.tip)})});location.href=d.approvalUrl;}catch(e){storeStatus(e.message);b.disabled=false;}}));
+refreshDroneEntitlements();
+const paymentQuery=new URLSearchParams(location.search);
+if(paymentQuery.get('payment')==='success'){refreshDroneEntitlements().then(()=>showToast('PAYMENT VERIFIED · COSMETIC UNLOCKED'));history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='cancelled'){showToast('PAYMENT CANCELLED');history.replaceState({},'',location.pathname);}
+else if(paymentQuery.get('payment')==='failed'){showToast('PAYMENT COULD NOT BE VERIFIED');history.replaceState({},'',location.pathname);}
+if(paymentQuery.get('vip')==='active'){refreshDroneEntitlements().then(()=>showToast('WELCOME TO JIXXEO VIP'));history.replaceState({},'',location.pathname);}
+
+const desiredCam=new THREE.Vector3();
+const clock=new THREE.Clock(); // Required by the animation loop; without this the first frame throws and flight never updates.
+// Initialize the camera immediately so the world is visible before the first animation frame.
+camera.position.set(pos.x+13,pos.y+7,pos.z+13);camera.lookAt(pos);
+renderer.render(scene,camera);
+let lastMapDraw=0;function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(started&&document.getElementById('garage').classList.contains('hidden')){let f=0,s=0,v=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)s=1;if(keys.KeyD||keys.ArrowRight||holds.right)s=-1;if(joystickState.active){f=-joystickState.y;s=-joystickState.x;}if(keys.Space||holds.up)v=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)v=-1;
+let yawInput=s*(.95+Math.min(vel.length()/32,.55));yaw+=yawInput*dt;const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));let accel=forward.multiplyScalar(f*(17+motorLevel*1.2));vel.addScaledVector(accel,dt);vel.y+=(v*13-vel.y*1.9)*dt;vel.multiplyScalar(Math.pow(.982,dt*60));let max=24+motorLevel*4;if(vel.length()>max)vel.setLength(max);pos.addScaledVector(vel,dt);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);pos.x=THREE.MathUtils.clamp(pos.x,-305,305);pos.z=THREE.MathUtils.clamp(pos.z,-305,305);
+battery-=dt*(.11+vel.length()*.012)*(1-batteryLevel*.12);battery=Math.max(0,battery);if(battery<=0){vel.multiplyScalar(.97);if(pos.y>2)pos.y=Math.max(2,pos.y-3*dt);showToast('Battery depleted · Land at a charging pad')}if(near(-18,-13,5)&&pos.y<4){battery=Math.min(100,battery+dt*9);if(Math.random()<.01)showToast('Charging · Battery replenishing')}
+drone.position.copy(pos);drone.rotation.set(THREE.MathUtils.lerp(drone.rotation.x,-vel.z*.025+(-f*.12),.12),yaw,THREE.MathUtils.lerp(drone.rotation.z,vel.x*.025+s*.12,.12));arms.forEach((r,i)=>{r.rotation.y+=dt*(35+i*.2)});cargo.position.y=-.7+Math.sin(performance.now()*.004)*.025;updateHUD();
+}
+let target=new THREE.Vector3(pos.x,pos.y,pos.z);if(thirdPerson){desiredCam.set(pos.x+Math.sin(yaw)*13,pos.y+7,pos.z+Math.cos(yaw)*13)}else{desiredCam.set(pos.x,pos.y+1.5,pos.z);target.set(pos.x-Math.sin(yaw)*30,pos.y,pos.z-Math.cos(yaw)*30)}camera.position.lerp(desiredCam,.08);camera.lookAt(target);
+if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)document.getElementById('toast').style.opacity=0}
+renderer.render(scene,camera);if(performance.now()-lastMapDraw>180){drawMiniMap();lastMapDraw=performance.now()}}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+updateHUD();
+</script>
+</body></html>+f.price)+'</button>';card.querySelector('button').onclick=()=>{if(!owned){if(cash<f.price){showToast('Not enough credits to unlock this aircraft');return}cash-=f.price;ownedFleet.push(f.id);localStorage.jixxeoDroneFleet=JSON.stringify(ownedFleet);save()}selectedFleet=f.id;localStorage.jixxeoDroneSelected=f.id;body.material.color.setHex(f.color);nose.material.color.setHex(f.nose);renderFleet();updateHUD();showToast(f.name+' ready for flight')};el.appendChild(card)})}
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('panel').classList.add('hidden');initDroneAudio();showToast('Flight systems online · '+activeAircraft().name+' ready');updateHUD()};
 
 
 
