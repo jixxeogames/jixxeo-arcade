@@ -158,7 +158,10 @@ for(let road=-7;road<=7;road++){for(let along=-8;along<=8;along+=2){const z=road
 // depot + pads
 const depot=new THREE.Group();scene.add(depot);box(18,6,15,mat(0x243b4a),-18,2.2,0);box(18,.5,15,cyan,-18,5.5,0);box(7,1,5,orange,-18,6.4,0);cylinder(3,3,.18,cyan,-18,.05,13,32);
 function pad(x,z,color=0x4de7f3){let g=new THREE.Group();g.position.set(x,.02,z);scene.add(g);let ring=new THREE.Mesh(new THREE.TorusGeometry(4,.16,10,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4}));ring.rotation.x=Math.PI/2;g.add(ring);let inner=new THREE.Mesh(new THREE.CircleGeometry(3.4,40),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.12}));inner.rotation.x=-Math.PI/2;inner.position.y=-.02;g.add(inner);return g}
+const routes=[{name:'Downtown Express',neighborhood:'Downtown',pickup:{x:-18,z:13},drop:{x:76,z:-48},reward:85},{name:'Riverside Parcel Run',neighborhood:'Riverside',pickup:{x:168,z:61},drop:{x:216,z:-116},reward:110},{name:'Old Town Essentials',neighborhood:'Old Town',pickup:{x:-164,z:-92},drop:{x:-236,z:48},reward:125},{name:'Parkside Priority',neighborhood:'Parkside',pickup:{x:22,z:212},drop:{x:-92,z:264},reward:135},{name:'Harbor District Rush',neighborhood:'Harbor District',pickup:{x:264,z:188},drop:{x:312,z:-212},reward:160}];
+const activeRoute=()=>routes[deliveries%routes.length];
 const pickup=pad(-18,13,0x47e9ff),drop=pad(76,-48,0xb8f36b),home=pad(-18,-13,0xffae55);
+const routePads=[];routes.slice(1).forEach(r=>{routePads.push(pad(r.pickup.x,r.pickup.z,0x47e9ff),pad(r.drop.x,r.drop.z,0xb8f36b))});
 // Drone
 const drone=new THREE.Group();scene.add(drone);
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,.65,2.8),dark);body.castShadow=true;drone.add(body);
