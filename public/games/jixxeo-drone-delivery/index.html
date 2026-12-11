@@ -135,6 +135,31 @@ const root=$('game');
 let scene,camera,renderer,drone,clock,started=false,yaw=0,hasPackage=false,delivered=0,cash=0,battery=100,thirdPerson=true;
 const pos=new THREE.Vector3(-18,12,24),vel=new THREE.Vector3();
 const keys={},holds={};
+let audioContext=null,motorGain=null,motorOscillators=[],soundEnabled=true;
+function startDroneAudio(){
+ if(!soundEnabled)return;
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(!AudioCtx)return;
+  if(!audioContext){
+   audioContext=new AudioCtx();
+   const filter=audioContext.createBiquadFilter();filter.type='lowpass';filter.frequency.value=420;filter.Q.value=.7;
+   motorGain=audioContext.createGain();motorGain.gain.value=0;
+   filter.connect(motorGain);motorGain.connect(audioContext.destination);
+   [72,74,144,146].forEach((hz,i)=>{const osc=audioContext.createOscillator();const level=audioContext.createGain();osc.type=i<2?'sawtooth':'triangle';osc.frequency.value=hz;osc.detune.value=(i%2?7:-7);level.gain.value=i<2?.22:.07;osc.connect(level);level.connect(filter);osc.start();motorOscillators.push(osc);});
+  }
+  if(audioContext.state==='suspended')audioContext.resume();
+  motorGain.gain.setTargetAtTime(.035,audioContext.currentTime,.18);
+ }catch(err){console.warn('Drone audio unavailable',err);}
+}
+function stopDroneAudio(){
+ if(audioContext&&motorGain)motorGain.gain.setTargetAtTime(0,audioContext.currentTime,.08);
+}
+$('soundbtn').onclick=()=>{
+ soundEnabled=!soundEnabled;
+ $('soundbtn').textContent='SOUND: '+(soundEnabled?'ON':'OFF');
+ if(soundEnabled)startDroneAudio();else stopDroneAudio();
+};
 try {
  scene=new THREE.Scene(); scene.background=new THREE.Color(0x9ebbc9); scene.fog=new THREE.Fog(0x9ebbc9,100,430);
  camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
@@ -197,7 +222,7 @@ try {
  ctx.fillStyle='#e6f8ff';ctx.font='bold 8px system-ui';ctx.textAlign='center';ctx.fillText('N',W-11,11);
 }
 const update=()=>{$('cash').textContent='$'+cash;$('level').textContent='LVL '+(1+Math.floor(delivered/4));$('deliveries').textContent=delivered;$('batterytext').textContent=Math.round(battery)+'%';$('batterybar').style.width=battery+'%';$('altitude').textContent=Math.round(pos.y)+' m';$('speed').textContent=Math.round(vel.length()*3.6)+' km/h';$('missionstate').textContent=hasPackage?'PACKAGE ON BOARD':'AVAILABLE CONTRACT';$('missiontitle').textContent=hasPackage?'Deliver to Riverside Tower':'Downtown Express';$('missiondesc').textContent=hasPackage?'Land on the green rooftop pad to complete the delivery.':'Find the blue beacon, descend below 7 m and press PICK UP.';$('interact').textContent=hasPackage?'DELIVER':'PICK UP';$('mapdistance').textContent=Math.round(Math.hypot(pos.x-(hasPackage?76:-18),pos.z-(hasPackage?-48:13)))+' m';drawMinimap();};
- function start(){started=true;$('panel').classList.add('hidden');toast('Flight started — follow the blue beacon');}
+ function start(){started=true;if(soundEnabled)startDroneAudio();$('panel').classList.add('hidden');toast('Flight started — follow the blue beacon');}
  $('start').onclick=start;
  $('interact').onclick=()=>{if(!started)start();if(!hasPackage&&near(-18,13,8)&&pos.y<7){hasPackage=true;crate.visible=false;cargo.visible=true;toast('Parcel collected — fly to the green pad');}else if(hasPackage&&near(76,-48,9)&&pos.y<8){hasPackage=false;cargo.visible=false;delivered++;cash+=85;pos.set(-18,12,24);vel.set(0,0,0);crate.visible=true;toast('Delivery complete · +$85');}else toast(!hasPackage?'Get close to the blue parcel and descend below 7 m':'Land near the green delivery pad');update();};
  $('camera').onclick=()=>{thirdPerson=!thirdPerson;toast(thirdPerson?'Chase camera':'Cockpit camera');};
@@ -212,7 +237,7 @@ const update=()=>{$('cash').textContent='$'+cash;$('level').textContent='LVL '+(
  joy.addEventListener('pointerdown',e=>{if(!started)start();joyOn=true;joy.setPointerCapture(e.pointerId);stick(e);});
  joy.addEventListener('pointermove',e=>{if(joyOn)stick(e);});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>joy.addEventListener(ev,()=>{joyOn=false;jx=jy=0;knob.style.transform='translate(0,0)';}));
  let last=0;
- function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);landingFeet.forEach((p,i)=>p.rotation.y+=dt*(i%2?18:-18));if(started){let f=0,side=0,vert=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)side=1;if(keys.KeyD||keys.ArrowRight||holds.right)side=-1;if(keys.Space||holds.up)vert=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)vert=-1;if(joyOn){f=-jy;side=-jx;}yaw+=side*dt*1.3;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));vel.addScaledVector(forward,f*18*dt);vel.y+=(vert*13-vel.y*1.8)*dt;vel.multiplyScalar(Math.pow(.982,dt*60));if(vel.length()>27)vel.setLength(27);pos.addScaledVector(vel,dt);pos.x=THREE.MathUtils.clamp(pos.x,-405,405);pos.z=THREE.MathUtils.clamp(pos.z,-405,405);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);battery=Math.max(0,battery-dt*(.08+vel.length()*.009));drone.position.copy(pos);drone.rotation.set(-vel.z*.02,yaw,vel.x*.02);if(near(-18,13,6)&&pos.y<4)battery=Math.min(100,battery+dt*7);update();}
+ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);landingFeet.forEach((p,i)=>p.rotation.y+=dt*(i%2?18:-18));if(started){let f=0,side=0,vert=0;if(keys.KeyW||keys.ArrowUp||holds.forward)f=1;if(keys.KeyS||keys.ArrowDown||holds.back)f=-1;if(keys.KeyA||keys.ArrowLeft||holds.left)side=1;if(keys.KeyD||keys.ArrowRight||holds.right)side=-1;if(keys.Space||holds.up)vert=1;if(keys.ShiftLeft||keys.ShiftRight||holds.down)vert=-1;if(joyOn){f=-jy;side=-jx;}yaw+=side*dt*1.3;let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));vel.addScaledVector(forward,f*18*dt);vel.y+=(vert*13-vel.y*1.8)*dt;vel.multiplyScalar(Math.pow(.982,dt*60));if(vel.length()>27)vel.setLength(27);pos.addScaledVector(vel,dt);pos.x=THREE.MathUtils.clamp(pos.x,-405,405);pos.z=THREE.MathUtils.clamp(pos.z,-405,405);pos.y=THREE.MathUtils.clamp(pos.y,1.5,90);battery=Math.max(0,battery-dt*(.08+vel.length()*.009));if(audioContext&&motorGain&&soundEnabled){const rpm=.026+Math.min(vel.length()/27,.8)*.026;motorGain.gain.setTargetAtTime(rpm,audioContext.currentTime,.12);const base=68+Math.min(vel.length(),27)*2.1;motorOscillators.forEach((o,i)=>o.frequency.setTargetAtTime(base*(i<2?1:2),audioContext.currentTime,.12));}drone.position.copy(pos);drone.rotation.set(-vel.z*.02,yaw,vel.x*.02);if(near(-18,13,6)&&pos.y<4)battery=Math.min(100,battery+dt*7);update();}
  let target=new THREE.Vector3(pos.x,pos.y,pos.z),cam=new THREE.Vector3();if(thirdPerson)cam.set(pos.x+Math.sin(yaw)*13,pos.y+7,pos.z+Math.cos(yaw)*13);else{cam.set(pos.x,pos.y+1.5,pos.z);target.set(pos.x-Math.sin(yaw)*25,pos.y,pos.z-Math.cos(yaw)*25);}camera.position.lerp(cam,.09);camera.lookAt(target);renderer.render(scene,camera);}
  animate();update();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.2));});
 } catch(e){console.error(e);fail('The game hit an error: '+(e?.message||e));}
