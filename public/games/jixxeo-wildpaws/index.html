@@ -26,6 +26,11 @@
  <div class="panel" id="end" hidden><div class="eyebrow">YOUR FIRST DAY</div><h1>SAFE FOR<br><span>TONIGHT.</span></h1><p id="endText">You found a quiet place to rest.</p><button class="start" id="again">KEEP EXPLORING</button></div><div class="panel progress-panel" id="progressPanel" hidden><div class="progress-head"><div><div class="eyebrow">WILDPAWS PROGRESSION</div><h2>CAT DEVELOPMENT</h2></div><button class="progress-close" id="closeProgress" type="button">CLOSE ✕</button></div><div id="progressContent"></div></div>
 </div>
 <script>
+window.__wildpawsShowBootError=function(message){
+ let note=document.getElementById('bootNotice');
+ if(!note){note=document.createElement('div');note.id='bootNotice';note.style.cssText='position:fixed;z-index:99999;left:12px;right:12px;bottom:12px;padding:14px 16px;border:1px solid #e8c77b;border-radius:14px;background:#101b18f5;color:#fff;font:13px/1.5 system-ui;white-space:pre-wrap';document.body.appendChild(note)}
+ note.textContent='WildPaws engine loading failed: '+String(message||'Unknown module loading error');
+};
 (function(){
  const btn=document.getElementById('begin'),intro=document.getElementById('intro');
  if(!btn||!intro)return;
@@ -43,7 +48,7 @@
  window.addEventListener('wildpaws-ready',function(){window.__wildpawsReady=true;const note=document.getElementById('bootNotice');if(note)note.remove()});
 })();
 </script>
-<script type="module">
+<script type="module" onerror="window.__wildpawsShowBootError('The browser could not load the game engine module or one of its dependencies. Reload the page and try again.')">
 // Startup diagnostics: make failures visible instead of leaving a dead start screen.
 function showStartupError(message){
  let box=document.getElementById('startupError');
