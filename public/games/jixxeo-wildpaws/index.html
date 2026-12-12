@@ -48,6 +48,10 @@ window.__wildpawsShowBootError=function(message){
  window.addEventListener('wildpaws-ready',function(){window.__wildpawsReady=true;const note=document.getElementById('bootNotice');if(note)note.remove()});
 })();
 </script>
+<script>
+window.__wildpawsModuleEntered=false;
+setTimeout(function(){if(!window.__wildpawsModuleEntered&&!window.__wildpawsReady){window.__wildpawsShowBootError('The browser did not start the game JavaScript module. This can happen when the browser blocks module scripts or an older cached game file is used.');}},5000);
+</script>
 <script type="module" onerror="window.__wildpawsShowBootError('The browser could not load the game engine module or one of its dependencies. Reload the page and try again.')">
 // Startup diagnostics: make failures visible instead of leaving a dead start screen.
 function showStartupError(message){
@@ -59,8 +63,17 @@ window.addEventListener('error',e=>showStartupError(e.message||'Game startup err
 window.addEventListener('unhandledrejection',e=>showStartupError(e.reason?.message||e.reason||'Game startup error'));
 
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {scope:'./'}).catch(()=>{})); }
+window.__wildpawsModuleEntered=true;
 let THREE;
-THREE = await import('./three.module.min.js');
+try {
+ THREE = await Promise.race([
+  import('./three.module.min.js'),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error('Three.js import timed out after 10 seconds')),10000))
+ ]);
+} catch(error) {
+ showStartupError('Three.js failed to load: '+(error?.message||error));
+ throw error;
+}
 
  // Attach the start action before the rest of the world is initialized.
  // The callback runs after module evaluation, so later-declared game state is ready.
