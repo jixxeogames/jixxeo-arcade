@@ -51,7 +51,7 @@
  <div class="prompt" id="prompt">Press E / TAP to interact</div><div class="look-hint" id="lookHint">DRAG THE WORLD TO LOOK AROUND 360°</div>
  <div class="controls"><div class="pad" id="pad"><div class="stick" id="stick"></div></div><div class="actions"><button class="act" id="jump">JUMP</button><button class="act" id="run">RUN</button><button class="act" id="rest">REST</button><button class="act" id="fish">FISH</button><button class="act" id="dive">DIVE</button><button class="act" id="climb">CLIMB</button><button class="act" id="attack">ATTACK</button><button class="act primary" id="interact">EXPLORE</button></div></div>
  <div class="toast" id="toast"></div>
- <div class="panel" id="intro"><div class="eyebrow">A SURVIVAL ADVENTURE</div><h1>THE WILD<br><span>STARTS SMALL.</span></h1><p>You are a tiny kitten, alone at the edge of a vast world. Explore eight wild regions, swim through the Sunken Reef, discover tiny tropical islands, watch for the reef shark, and spot the giant blue whale. Find food and water, and build a safe home before night falls.</p><p class="small">Move with WASD / arrow keys or the touch pad. Hold SHIFT or tap RUN to sprint. Jump while moving to leap over low rocks. Hunt the quick and slow mice for food.</p>
+ <div class="panel" id="intro"><div class="eyebrow">A SURVIVAL ADVENTURE</div><h1>THE WILD<br><span>STARTS SMALL.</span></h1><p>You are a tiny kitten, alone at the edge of a vast world. Explore twelve wild regions, discover towering redwoods and glowing crystal fields, swim through the Sunken Reef, discover tiny tropical islands, watch for the reef shark, and spot the giant blue whale. Find food and water, and build a safe home before night falls.</p><p class="small">Move with WASD / arrow keys or the touch pad. Hold SHIFT or tap RUN to sprint. Jump while moving to leap over low rocks. Hunt the quick and slow mice for food.</p>
 <div class="difficulty-choice"><label for="survivalDifficulty">SURVIVAL DIFFICULTY</label><select id="survivalDifficulty"><option value="normal" selected>Normal · Run ends at 0 energy</option><option value="easy">Easy · Recover from exhaustion</option><option value="hardcore">Hardcore · No second chances</option></select></div><button class="start" id="begin">BEGIN YOUR STORY</button></div>
  <div class="panel" id="survivalEnd" hidden><div class="eyebrow">SURVIVAL RUN ENDED</div><h1>THE WILD<br><span>WAS UNFORGIVING.</span></h1><p id="survivalResult">Your kitten ran out of energy.</p><p id="survivalRecord" class="small"></p><button class="start" id="newRun" type="button">START A NEW RUN</button></div>
  <div class="panel" id="end" hidden><div class="eyebrow">YOUR FIRST DAY</div><h1>SAFE FOR<br><span>TONIGHT.</span></h1><p id="endText">You found a quiet place to rest.</p><button class="start" id="again">KEEP EXPLORING</button></div><div class="panel progress-panel" id="progressPanel" hidden><div class="progress-head"><div><div class="eyebrow">WILDPAWS PROGRESSION</div><h2>CAT DEVELOPMENT</h2></div><button class="progress-close" id="closeProgress" type="button">CLOSE ✕</button></div><div id="progressContent"></div></div>
@@ -381,6 +381,19 @@ function addBiomeDecor(kind,x,z){
   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.16,.28,2.1,7),mat(0x4b4634));stem.position.y=1.05;g.add(stem);
   const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,1),mat(0x405c43));crown.position.y=2.25;g.add(crown);
   const glow=new THREE.Mesh(new THREE.SphereGeometry(.12,8,8),new THREE.MeshBasicMaterial({color:0x8bdb78}));glow.position.set(.35,1.2,.25);g.add(glow);
+ }else if(kind==="moonshadow"){
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.32,3.2,7),mat(0x263e3a));trunk.position.y=1.6;g.add(trunk);
+  for(let n=0;n<4;n++){const crown=new THREE.Mesh(new THREE.SphereGeometry(.82,8,7),mat([0x294e48,0x365e50,0x526a55][n%3]));crown.position.set(Math.cos(n*Math.PI/2)*.65,3.1+Math.sin(n*2)*.22,Math.sin(n*Math.PI/2)*.65);g.add(crown)}
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(.13,8,8),new THREE.MeshBasicMaterial({color:0x8dffd0}));glow.position.set(.42,1.35,.18);g.add(glow);
+ }else if(kind==="crystal"){
+  for(let n=0;n<3;n++){const crystal=new THREE.Mesh(new THREE.ConeGeometry(.42+Math.random()*.34,2.2+Math.random()*2.4,6),mat([0x54d9e8,0x9a78e8,0x69bde0][n]));crystal.position.set((n-1)*.48,1.1+n*.18,(n%2)*.35);crystal.rotation.z=(n-1)*.12;g.add(crystal)}
+ }else if(kind==="redwoods"){
+  const bark=mat(0x754b35),trunk=new THREE.Mesh(new THREE.CylinderGeometry(.8,1.25,12,10),bark);trunk.position.y=6;g.add(trunk);
+  for(let n=0;n<5;n++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.16,.3,3.8,6),bark);branch.position.set(Math.cos(n*1.25)*1.45,6.2+n*.65,Math.sin(n*1.25)*1.45);branch.rotation.z=Math.cos(n*1.25)*-.6;branch.rotation.x=Math.sin(n*1.25)*.6;g.add(branch)}
+  const canopy=new THREE.Mesh(new THREE.SphereGeometry(3.1,8,7),mat(0x315d43));canopy.position.y=11.4;g.add(canopy);
+ }else if(kind==="tundra"){
+  const ice=new THREE.Mesh(new THREE.ConeGeometry(.9,4.2,6),mat(0xb8e5ef));ice.position.y=2.1;g.add(ice);
+  const shard=new THREE.Mesh(new THREE.ConeGeometry(.48,2.7,5),mat(0xe5f7ff));shard.position.set(.72,1.35,.2);shard.rotation.z=.18;g.add(shard);
  }else{
   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.9,1),mat(0x514a48));rock.position.y=.7;g.add(rock);
   const lava=new THREE.Mesh(new THREE.DodecahedronGeometry(.38,0),new THREE.MeshBasicMaterial({color:0xff6a26}));lava.position.set(.15,1.1,0);g.add(lava);
@@ -393,6 +406,11 @@ for(let i=0;i<13;i++){let a=Math.random()*Math.PI*2,d=42+Math.random()*29;addBio
 for(let i=0;i<13;i++){let a=Math.random()*Math.PI*2,d=42+Math.random()*28;addBiomeDecor("ember",Math.cos(a)*d*.8,-49+Math.sin(a)*d*.55)}
 for(let i=0;i<22;i++){let a=Math.random()*Math.PI*2,d=48+Math.random()*39;addBiomeDecor("jungle",88+Math.cos(a)*d*.62,88+Math.sin(a)*d*.62)}
 for(let i=0;i<20;i++){let a=Math.random()*Math.PI*2,d=48+Math.random()*38;addBiomeDecor("coast",91+Math.cos(a)*d*.62,-88+Math.sin(a)*d*.62)}
+// Frontier landmarks make each newly opened region visually distinct.
+for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,d=34+Math.random()*30;addBiomeDecor("moonshadow",Math.cos(a)*d,-225+Math.sin(a)*d*.72)}
+for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,d=34+Math.random()*30;addBiomeDecor("crystal",225+Math.cos(a)*d*.72,Math.sin(a)*d)}
+for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,d=34+Math.random()*30;addBiomeDecor("redwoods",Math.cos(a)*d,225+Math.sin(a)*d*.72)}
+for(let i=0;i<18;i++){let a=Math.random()*Math.PI*2,d=34+Math.random()*30;addBiomeDecor("tundra",-225+Math.cos(a)*d*.72,Math.sin(a)*d)}
 
 // SUNKEN REEF EXPANSION: a broad tropical sea, walkable sandbars, reef gardens and a roaming shark.
 const oceanWater=new THREE.Mesh(new THREE.PlaneGeometry(78,88,48,48),new THREE.MeshPhysicalMaterial({color:0x168fa8,roughness:.14,metalness:.06,transparent:true,opacity:.94,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide}));
