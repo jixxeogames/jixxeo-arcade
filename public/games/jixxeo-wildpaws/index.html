@@ -326,7 +326,7 @@ else{for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometr
 if(fox){const muzzle=new THREE.Mesh(new THREE.ConeGeometry(.13,.32,6),cream);muzzle.rotation.x=-Math.PI/2;muzzle.position.set(0,.58,-.59);g.add(muzzle);for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.ConeGeometry(.075,.25,5),coat);ear.position.set(side*.13,.91,-.4);g.add(ear)}}
 const tail=new THREE.Mesh(new THREE.CapsuleGeometry(squirrel?.09:fox?.13:.06,squirrel?.52:fox?.58:.22,4,7),coat);tail.position.set(0,squirrel?.48:.35,.34);tail.rotation.x=-.9;g.add(tail);
 ball(g,darkEye,deer?.14:.1,headY+.05,deer?-.64:-.48,.025,.03,.018);
-g.position.set(x,0,z);scene.add(g);wildlife.push({kind,group:g,angle:Math.random()*6.28,speed:deer?1.8:fox?2.0:squirrel?1.65:1.2,scared:0,phase:Math.random()*6,callCooldown:Math.random()*7,alerted:false});
+g.position.set(x,0,z);scene.add(g);wildlife.push({kind,group:g,angle:Math.random()*6.28,speed:deer?1.8:fox?2.0:squirrel?1.65:1.2,scared:0,phase:Math.random()*6,callCooldown:Math.random()*7,alerted:false,homeX:x,homeZ:z,routineClock:5+Math.random()*9,resting:false});
 }
 makeWildlife("rabbit",-18,-5);makeWildlife("rabbit",27,6);makeWildlife("rabbit",4,27);makeWildlife("deer",31,-24);makeWildlife("fox",-34,-28);makeWildlife("squirrel",16,31);makeWildlife("squirrel",-27,25);
 const animalFamilies=[];
@@ -515,7 +515,10 @@ for(let i=0;i<zonePredators.length;i++){
  if(mate&&mateDist>7&&mateDist<34){const dx=mate.group.position.x-wolf.group.position.x,dz=mate.group.position.z-wolf.group.position.z;wolf.group.position.x+=dx/mateDist*dt*.42;wolf.group.position.z+=dz/mateDist*dt*.42;wolf.group.rotation.y=Math.atan2(dx,dz)+Math.PI}
 }
 // Mothers keep young close; adults move between a nearby predator and their baby.
-for(const family of animalFamilies){for(const baby of family.members){if(!baby.baby||baby.dead)continue;const mother=family.members.find(m=>!m.baby&&!m.dead);if(!mother)continue;let threat=null,td=8;for(const p of zonePredators){if(!["wolf","bear","mountainlion","guardian"].includes(p.kind))continue;const d=Math.hypot(p.group.position.x-baby.group.position.x,p.group.position.z-baby.group.position.z);if(d<td){threat=p;td=d}}if(threat){const tx=baby.group.position.x-threat.group.position.x,tz=baby.group.position.z-threat.group.position.z,d=Math.hypot(tx,tz)||1,targetX=threat.group.position.x+tx/d*Math.min(2.4,d*.55),targetZ=threat.group.position.z+tz/d*Math.min(2.4,d*.55),mx=targetX-mother.group.position.x,mz=targetZ-mother.group.position.z,md=Math.hypot(mx,mz)||1;mother.group.position.x+=mx/md*dt*.8;mother.group.position.z+=mz/md*dt*.8;mother.group.rotation.y=Math.atan2(tx,tz)+Math.PI}}}
+for(const family of animalFamilies){for(const baby of family.members){if(!baby.baby||baby.dead)continue;const mother=family.members.find(m=>!m.baby&&!m.dead);if(!mother)continue;let threat=null,td=8;for(const p of zonePredators){if(!["wolf","bear","mountainlion","guardian"].includes(p.kind))continue;const d=Math.hypot(p.group.position.x-baby.group.position.x,p.group.position.z-baby.group.position.z);if(d<td){threat=p;td=d}}if(threat){const tx=baby.group.position.x-threat.group.position.x,tz=baby.group.position.z-threat.group.position.z,d=Math.hypot(tx,tz)||1;
+ // Young animals retreat while an adult moves between them and the predator.
+ if(td<5){baby.group.position.x+=tx/d*dt*1.35;baby.group.position.z+=tz/d*dt*1.35;baby.group.rotation.y=Math.atan2(tx,tz)+Math.PI}
+ const targetX=threat.group.position.x+tx/d*Math.min(2.4,d*.55),targetZ=threat.group.position.z+tz/d*Math.min(2.4,d*.55),mx=targetX-mother.group.position.x,mz=targetZ-mother.group.position.z,md=Math.hypot(mx,mz)||1;mother.group.position.x+=mx/md*dt*.8;mother.group.position.z+=mz/md*dt*.8;mother.group.rotation.y=Math.atan2(tx,tz)+Math.PI}}}
 for(const site of secretSites){if(site.found)continue;site.relic.rotation.y+=dt*.9;site.relic.position.y=1.15+Math.sin(day*2.5)*.16;if(kitten.position.distanceTo(site.group.position)<4.2){site.found=true;site.group.visible=false;foundSecrets.add(site.id);saveProgress();advanceQuest('relic');awardXP(50,'Ancient relic discovered');toast('SECRET RELIC FOUND! +50 XP');refreshProgress()}}dogClock+=dt;dog.position.x=19+Math.sin(dogClock*.28)*8;dog.position.z=-2+Math.cos(dogClock*.2)*7;dog.rotation.y=Math.sin(dogClock*.28)*.6;
 for(const animal of wildlife){
  if(animal.dead)continue;
@@ -543,8 +546,12 @@ for(const animal of wildlife){
   if(nightFactor>.66&&animal.homeX!==undefined&&!(animal.kind==="fox"&&prey&&preyDistance<11)){const hx=animal.homeX-animal.group.position.x,hz=animal.homeZ-animal.group.position.z,hd=Math.hypot(hx,hz);if(hd>1.15)animal.angle=Math.atan2(hx,hz);else animal.angle+=Math.sin(day+animal.phase)*dt*.08}
   else animal.angle+=Math.sin(day*.7+animal.group.position.x)*dt*.35
  }else animal.scared-=dt;}
- const atHome=animal.homeX!==undefined&&Math.hypot(animal.homeX-animal.group.position.x,animal.homeZ-animal.group.position.z)<1.5;
- const pace=animal.scared>0?animal.speed*2.4:nightFactor>.66&&animal.homeX!==undefined?animal.speed*.62:animal.speed*.45;
+ const atHome=animal.homeX!==undefined&&Math.hypot(animal.homeX-animal.group.position.x,animal.group.position.z-animal.homeZ)<1.5;
+ // Wildlife follows a daily rhythm: prey animals settle at their homes overnight,
+ // foxes stay active after dark, and all species take brief calm pauses while foraging.
+ if(animal.scared>0){animal.resting=false;animal.routineClock=Math.max(animal.routineClock,2)}else{animal.routineClock-=dt;if(animal.routineClock<=0){animal.resting=(nightFactor>.66&&animal.kind!=="fox"&&atHome)||Math.random()<.18;animal.routineClock=animal.resting?5+Math.random()*7:7+Math.random()*12}}
+ const sleeping=animal.resting&&animal.scared<=0;
+ const pace=sleeping?0:animal.scared>0?animal.speed*2.4:nightFactor>.66&&animal.homeX!==undefined&&animal.kind!=="fox"?animal.speed*.62:animal.speed*.45;
  animal.group.scale.y=animal.baby&&animal.age<1?.58+.42*animal.age:(atHome&&nightFactor>.66?.92:1);
  if(!(animal.kind==="fox"&&prey&&preyDistance<11)){animal.group.position.x+=Math.sin(animal.angle)*pace*dt;animal.group.position.z+=Math.cos(animal.angle)*pace*dt}
  animal.group.rotation.y=animal.angle+Math.PI;animal.group.position.y=Math.abs(Math.sin(day*5+animal.phase))*(animal.scared>0?.045:.018);animal.group.position.x=THREE.MathUtils.clamp(animal.group.position.x,-192,192);animal.group.position.z=THREE.MathUtils.clamp(animal.group.position.z,-192,192)
