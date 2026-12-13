@@ -290,6 +290,8 @@ function makeSecret(id,x,z){
  if(foundSecrets.has(id))g.visible=false;
 }
 makeSecret("dune-relic",64,-32);makeSecret("frost-relic",-9,68);makeSecret("fen-relic",-67,-35);makeSecret("ember-relic",12,-68);makeSecret("jungle-relic",94,92);makeSecret("coast-relic",99,-94);makeSecret("highlands-relic",-101,94);makeSecret("ancient-ruins-relic",-160,151);
+// One discoverable relic in each frontier biome.
+makeSecret("moonshadow-relic",-18,-238);makeSecret("crystal-relic",238,16);makeSecret("redwoods-relic",16,238);makeSecret("tundra-relic",-238,-16);
 const resources=[];function resource(type,x,z,color){const group=new THREE.Group();const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.36,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.6,roughness:.25}));orb.position.y=.65;group.add(orb);const ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.035,8,28),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.18;group.add(ring);group.position.set(x,0,z);scene.add(group);resources.push({type,group,orb,got:false})}
 resource('food',-7,-8,0xe8a34b);resource('water',8,-11,0x55c9e8);resource('food',15,9,0xe8a34b);resource('water',-16,14,0x55c9e8);resource('den',2,19,0xd8d4a1);
 // New supplies reward exploration along the river, waterfall and outer meadow.
@@ -348,6 +350,11 @@ addFamily("rabbit",[ [29,9,false],[31,10,true] ]);
 addFamily("deer",[[34,-27,false],[36,-29,true]]);
 addFamily("fox",[[-37,-30,false],[-39,-28,true]]);
 addFamily("squirrel",[[19,34,false],[21,35,true]]);
+// Frontier wildlife families make the newly opened lands feel inhabited.
+addFamily("fox",[[-18,-232,false],[-16,-234,true],[-21,-230,true]]);
+addFamily("rabbit",[[232,16,false],[235,18,true],[229,20,true]]);
+addFamily("deer",[[14,232,false],[17,235,true]]);
+addFamily("squirrel",[[-232,-14,false],[-235,-17,true]]);
 const animalHomes=[];
 function makeAnimalHome(family){
  const home=new THREE.Group(),base=new THREE.Mesh(new THREE.CircleGeometry(family.kind==="deer"?1.65:1.25,24),denMoss);
