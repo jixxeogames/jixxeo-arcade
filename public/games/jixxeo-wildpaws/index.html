@@ -187,10 +187,10 @@ for(const [x,z,rad,h] of [[57,59,8,17],[69,54,7,14],[52,73,6,12],[75,69,5,10]]){
 
 // ANCIENT RUINS: broken arches and a hazardous approach in the far highlands.
 const ruinStone=mat(0x707b7c),ruinAccent=mat(0x354b55);
-for(let i=0;i<7;i++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.38,.5,2.8+(i%3)*.45,7),ruinStone);col.position.set(-166+(i%4)*4.1,1.4,-151+Math.floor(i/4)*7);col.rotation.z=(i%2?.12:-.08);col.castShadow=true;scene.add(col);const cap=new THREE.Mesh(new THREE.BoxGeometry(1.15,.28,1.1),ruinAccent);cap.position.set(col.position.x,2.85+(i%3)*.45,col.position.z);cap.rotation.y=.18;scene.add(cap)}
-const ruinLintel=new THREE.Mesh(new THREE.BoxGeometry(12,.42,.75),ruinStone);ruinLintel.position.set(-160,3.15,-151);ruinLintel.rotation.z=.06;ruinLintel.castShadow=true;scene.add(ruinLintel);
-const ruinFloor=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.22,12),ruinAccent);ruinFloor.position.set(-160,.02,-151);ruinFloor.receiveShadow=true;scene.add(ruinFloor);
-for(let i=0;i<5;i++)thornPatch(-173+i*6.3,-139+(i%2)*2,.82);
+for(let i=0;i<7;i++){const col=new THREE.Mesh(new THREE.CylinderGeometry(.38,.5,2.8+(i%3)*.45,7),ruinStone);col.position.set(-166+(i%4)*4.1,1.4,151+Math.floor(i/4)*7);col.rotation.z=(i%2?.12:-.08);col.castShadow=true;scene.add(col);const cap=new THREE.Mesh(new THREE.BoxGeometry(1.15,.28,1.1),ruinAccent);cap.position.set(col.position.x,2.85+(i%3)*.45,col.position.z);cap.rotation.y=.18;scene.add(cap)}
+const ruinLintel=new THREE.Mesh(new THREE.BoxGeometry(12,.42,.75),ruinStone);ruinLintel.position.set(-160,3.15,151);ruinLintel.rotation.z=.06;ruinLintel.castShadow=true;scene.add(ruinLintel);
+const ruinFloor=new THREE.Mesh(new THREE.CylinderGeometry(9,9,.22,12),ruinAccent);ruinFloor.position.set(-160,.02,151);ruinFloor.receiveShadow=true;scene.add(ruinFloor);
+for(let i=0;i<5;i++)thornPatch(-173+i*6.3,132+(i%2)*2,.82);
 // Wildflower patches add color and depth without heavy draw calls.
 const flowerGeo=new THREE.SphereGeometry(.075,7,6),flowerMat=mat(0xe8c6d7),flowerField=new THREE.InstancedMesh(flowerGeo,flowerMat,520),flowerDummy=new THREE.Object3D();for(let i=0;i<520;i++){flowerDummy.position.set((Math.random()-.5)*270,.22,(Math.random()-.5)*270);flowerDummy.scale.set(.8+Math.random(),.7+Math.random(),.8+Math.random());flowerDummy.updateMatrix();flowerField.setMatrixAt(i,flowerDummy.matrix)}scene.add(flowerField);
 // A small reflective pond creates a landmark in the meadow.
@@ -247,7 +247,7 @@ function makeSecret(id,x,z){
  g.position.set(x,0,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);secretSites.push({id,group:g,relic,found:foundSecrets.has(id)});
  if(foundSecrets.has(id))g.visible=false;
 }
-makeSecret("dune-relic",64,-32);makeSecret("frost-relic",-9,68);makeSecret("fen-relic",-67,-35);makeSecret("ember-relic",12,-68);makeSecret("jungle-relic",94,92);makeSecret("coast-relic",99,-94);makeSecret("highlands-relic",-101,94);makeSecret("ancient-ruins-relic",-160,-151);
+makeSecret("dune-relic",64,-32);makeSecret("frost-relic",-9,68);makeSecret("fen-relic",-67,-35);makeSecret("ember-relic",12,-68);makeSecret("jungle-relic",94,92);makeSecret("coast-relic",99,-94);makeSecret("highlands-relic",-101,94);makeSecret("ancient-ruins-relic",-160,151);
 const resources=[];function resource(type,x,z,color){const group=new THREE.Group();const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.36,1),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.6,roughness:.25}));orb.position.y=.65;group.add(orb);const ring=new THREE.Mesh(new THREE.TorusGeometry(.52,.035,8,28),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.y=.18;group.add(ring);group.position.set(x,0,z);scene.add(group);resources.push({type,group,orb,got:false})}
 resource('food',-7,-8,0xe8a34b);resource('water',8,-11,0x55c9e8);resource('food',15,9,0xe8a34b);resource('water',-16,14,0x55c9e8);resource('den',2,19,0xd8d4a1);
 // New supplies reward exploration along the river, waterfall and outer meadow.
@@ -430,7 +430,7 @@ function makeZonePredator(kind,x,z){
 }
 makeZonePredator("scorpion",57,-4);makeZonePredator("scorpion",68,-20);makeZonePredator("wolf",4,65);makeZonePredator("wolf",25,57);makeZonePredator("bear",-17,65);makeZonePredator("snake",-62,3);makeZonePredator("snake",-57,-23);makeZonePredator("boar",-18,12);makeZonePredator("boar",-31,34);makeZonePredator("crocodile",-65,-18);makeZonePredator("crocodile",-74,8);makeZonePredator("mountainlion",-8,79);makeZonePredator("rivalcat",-18,48);makeZonePredator("rivalcat",32,-83);makeZonePredator("bosswolf",117,112);
 // Extra territorial predators patrol the newly opened frontier.
-makeZonePredator("wolf",-118,132);makeZonePredator("wolf",-146,96);makeZonePredator("bear",-132,151);makeZonePredator("mountainlion",-95,145);makeZonePredator("scorpion",118,-132);makeZonePredator("scorpion",151,-106);makeZonePredator("snake",-148,-82);makeZonePredator("crocodile",-126,-128);makeZonePredator("boar",-148,34);makeZonePredator("guardian",-160,-139);
+makeZonePredator("wolf",-118,132);makeZonePredator("wolf",-146,96);makeZonePredator("bear",-132,151);makeZonePredator("mountainlion",-95,145);makeZonePredator("scorpion",118,-132);makeZonePredator("scorpion",151,-106);makeZonePredator("snake",-148,-82);makeZonePredator("crocodile",-126,-128);makeZonePredator("boar",-148,34);makeZonePredator("guardian",-160,139);
 const bossTarget=zonePredators.find(p=>p.kind==='bosswolf');const guardianTarget=zonePredators.find(p=>p.kind==='guardian');
 const biomeInfo={
  woods:{name:"WHISPERING WOODS",sub:"SAFE TERRITORY · THE ADVENTURE BEGINS",sky:0x9bb7a0,fog:0x9bb7a0,ground:0xffffff,grass:0x829b62,leaves:[0x456d48,0x587c4d,0x708b54]},
