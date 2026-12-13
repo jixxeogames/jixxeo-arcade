@@ -351,7 +351,7 @@ for(const animal of wildlife){
  }else{animal.alerted=false;if(animal.scared<=0){
   if(nightFactor>.66&&animal.homeX!==undefined&&!(animal.kind==="fox"&&prey&&preyDistance<11)){const hx=animal.homeX-animal.group.position.x,hz=animal.homeZ-animal.group.position.z,hd=Math.hypot(hx,hz);if(hd>1.15)animal.angle=Math.atan2(hx,hz);else animal.angle+=Math.sin(day+animal.phase)*dt*.08}
   else animal.angle+=Math.sin(day*.7+animal.group.position.x)*dt*.35
- }else animal.scared-=dt;}}
+ }else animal.scared-=dt;}
  const atHome=animal.homeX!==undefined&&Math.hypot(animal.homeX-animal.group.position.x,animal.homeZ-animal.group.position.z)<1.5;
  const pace=animal.scared>0?animal.speed*2.4:nightFactor>.66&&animal.homeX!==undefined?animal.speed*.62:animal.speed*.45;
  animal.group.scale.y=animal.baby&&animal.age<1?.58+.42*animal.age:(atHome&&nightFactor>.66?.92:1);
