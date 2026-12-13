@@ -78,7 +78,9 @@ try {
  // Attach the start action before the rest of the world is initialized.
  // The callback runs after module evaluation, so later-declared game state is ready.
  document.querySelector('#begin').addEventListener('click',()=>{
-  started=true;
+  // The start button is wired before the world module finishes initializing.
+  // Queue the request; the initialized game state consumes it below.
+  window.__wildpawsStartRequested=true;
   document.querySelector('#intro').hidden=true;
   try{startBackgroundMusic()}catch(e){}
   try{setNatureSound(true)}catch(e){}
