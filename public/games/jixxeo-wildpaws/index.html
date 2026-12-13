@@ -128,7 +128,8 @@ let weatherMode=0;const weatherNames=['CLEAR','RAIN','SNOW','THUNDERSTORM'],weat
 const weatherPositions=new Float32Array(900*3);for(let i=0;i<900;i++){weatherPositions[i*3]=(Math.random()-.5)*95;weatherPositions[i*3+1]=Math.random()*34;weatherPositions[i*3+2]=(Math.random()-.5)*95}
 const weatherGeo=new THREE.BufferGeometry();weatherGeo.setAttribute('position',new THREE.BufferAttribute(weatherPositions,3));const weatherPoints=new THREE.Points(weatherGeo,new THREE.PointsMaterial({color:0xcceeff,size:.12,transparent:true,opacity:.0,depthWrite:false}));scene.add(weatherPoints);
 const camera=new THREE.PerspectiveCamera(56,innerWidth/innerHeight,.1,380);camera.position.set(0,6,10);
-let started=false; // Declared before early handlers run.\nlet cameraYaw=0,cameraPitch=.48,cameraDistance=13.5,lookPointer=null,lastLookX=0,lastLookY=0;
+let started=false; // Declared before early handlers run.
+let cameraYaw=0,cameraPitch=.48,cameraDistance=13.5,lookPointer=null,lastLookX=0,lastLookY=0;
 canvas.style.touchAction='none';
 canvas.addEventListener('pointerdown',e=>{if(!started)return;lookPointer=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(lookPointer!==e.pointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;cameraYaw-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.12,1.12);});
