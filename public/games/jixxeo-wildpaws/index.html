@@ -205,6 +205,39 @@ const farRidge=buildDistantRidge(286,58,13,34,72,0x667965);
 const horizonRidge=buildDistantRidge(332,72,22,52,72,0x89958a);
 const snowCover=new THREE.Mesh(new THREE.PlaneGeometry(300,300),new THREE.MeshBasicMaterial({color:0xeaf3f5,transparent:true,opacity:0,depthWrite:false}));snowCover.rotation.x=-Math.PI/2;snowCover.position.y=.022;scene.add(snowCover);
 const grassMat=mat(0x829b62),trunkMat=new THREE.MeshStandardMaterial({map:barkTexture,roughness:1}),leafMats=[0x456d48,0x587c4d,0x708b54].map(color=>new THREE.MeshStandardMaterial({map:leafTexture,color,roughness:.96}));
+/* Ground-level natural debris: two instanced meshes add fine-scale world texture
+   with only two extra draw calls and no collision or gameplay changes. */
+const pebbleGeo=new THREE.DodecahedronGeometry(1,0);
+const pebbleMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
+const pebbleField=new THREE.InstancedMesh(pebbleGeo,pebbleMat,1050);
+const debrisDummy=new THREE.Object3D(),debrisColor=new THREE.Color();
+for(let i=0;i<1050;i++){
+ let x=(Math.random()-.5)*510,z=(Math.random()-.5)*510;
+ if(Math.hypot(x,z)<15){x+=Math.sign(x||1)*18;z+=Math.sign(z||1)*18}
+ // Keep the tropical ocean surface and its islands visually unobstructed.
+ if(x>65&&x<145&&z>-138&&z<-43){x-=72}
+ const scale=.035+Math.random()*.095;
+ debrisDummy.position.set(x,scale*.48,z);
+ debrisDummy.rotation.set(Math.random()*.45,Math.random()*Math.PI*2,Math.random()*.35);
+ debrisDummy.scale.set(scale*1.5,scale*.72,scale);
+ debrisDummy.updateMatrix();pebbleField.setMatrixAt(i,debrisDummy.matrix);
+ const shade=.72+Math.random()*.48;debrisColor.setRGB(shade,shade*.98,shade*.92);pebbleField.setColorAt(i,debrisColor);
+}
+pebbleField.castShadow=false;pebbleField.receiveShadow=false;scene.add(pebbleField);
+const litterGeo=new THREE.PlaneGeometry(.18,.075);
+const litterMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,side:THREE.DoubleSide});
+const leafLitter=new THREE.InstancedMesh(litterGeo,litterMat,720);
+for(let i=0;i<720;i++){
+ let x=(Math.random()-.5)*470,z=(Math.random()-.5)*470;
+ if(Math.hypot(x,z)<13){x+=19}
+ if(x>65&&x<145&&z>-138&&z<-43)x-=72;
+ const sc=.45+Math.random()*1.4;
+ debrisDummy.position.set(x,.018,z);debrisDummy.rotation.set(-Math.PI/2+(Math.random()-.5)*.12,0,Math.random()*Math.PI*2);
+ debrisDummy.scale.set(sc,sc,1);debrisDummy.updateMatrix();leafLitter.setMatrixAt(i,debrisDummy.matrix);
+ const palette=[0x8a7147,0x6c7042,0xa17b4e,0x5e6840,0x9b8a5c];debrisColor.setHex(palette[i%palette.length]);leafLitter.setColorAt(i,debrisColor);
+}
+leafLitter.castShadow=false;leafLitter.receiveShadow=false;scene.add(leafLitter);
+
 const grassGeo=new THREE.ConeGeometry(.055,.42,4),grassField=new THREE.InstancedMesh(grassGeo,grassMat,18000),grassDummy=new THREE.Object3D();for(let i=0;i<18000;i++){grassDummy.position.set((Math.random()-.5)*350,.19,(Math.random()-.5)*350);grassDummy.rotation.set(0,Math.random()*Math.PI,Math.random()*.16);const sc=.55+Math.random()*1.25;grassDummy.scale.set(sc,sc,sc);grassDummy.updateMatrix();grassField.setMatrixAt(i,grassDummy.matrix)}grassField.receiveShadow=true;scene.add(grassField);const fineGrassGeo=new THREE.ConeGeometry(.027,.24,3),fineGrassMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),fineGrass=new THREE.InstancedMesh(fineGrassGeo,fineGrassMat,14000),fineGrassDummy=new THREE.Object3D(),fineGrassColor=new THREE.Color();for(let i=0;i<14000;i++){fineGrassDummy.position.set((Math.random()-.5)*350,.105,(Math.random()-.5)*350);fineGrassDummy.rotation.set(0,Math.random()*Math.PI,0);const bladeScale=.55+Math.random()*1.35;fineGrassDummy.scale.set(bladeScale,bladeScale,bladeScale);fineGrassDummy.updateMatrix();fineGrass.setMatrixAt(i,fineGrassDummy.matrix);fineGrassColor.setHSL(.22+Math.random()*.08,.22+Math.random()*.28,.28+Math.random()*.19);fineGrass.setColorAt(i,fineGrassColor)}fineGrass.instanceMatrix.needsUpdate=true;if(fineGrass.instanceColor)fineGrass.instanceColor.needsUpdate=true;fineGrass.frustumCulled=true;scene.add(fineGrass);
 const obstacles=[],hazardZones=[],seasonalLeaves=[];
 // Instanced woodland geometry keeps the richer forest fast on Android.
