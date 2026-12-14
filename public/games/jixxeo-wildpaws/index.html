@@ -600,13 +600,22 @@ for(const animal of wildlife){
  // Wildlife routines: prey forage in short bursts, pause to graze, and settle at
  // familiar resting places overnight. Foxes remain active and stalk prey after dark.
  if(animal.scared>0){animal.resting=false;animal.foraging=false;animal.routineClock=Math.max(animal.routineClock,2)}
- else{animal.routineClock-=dt;if(animal.routineClock<=0){animal.resting=(nightFactor>.66&&animal.kind!=="fox"&&atHome)||Math.random()<.16;animal.foraging=!animal.resting&&animal.kind!=="fox"&&Math.random()<.58;animal.routineClock=animal.resting?5+Math.random()*7:animal.foraging?3+Math.random()*5:6+Math.random()*10}}
+ else{animal.routineClock-=dt;if(animal.routineClock<=0){
+  // Species follow different daily rhythms instead of sharing one random routine.
+  const twilight=1-Math.min(1,Math.abs(nightFactor-.5)*2),isFox=animal.kind==="fox",isDeer=animal.kind==="deer",isRabbit=animal.kind==="rabbit",isSquirrel=animal.kind==="squirrel";
+  const homeRest=atHome&&nightFactor>.68&&!isFox;
+  const scheduledRest=isFox?nightFactor<.24&&Math.random()<.62:isDeer?(nightFactor>.78||nightFactor<.12)&&Math.random()<.58:isRabbit?nightFactor>.82&&Math.random()<.48:isSquirrel?nightFactor>.72&&Math.random()<.72:false;
+  animal.resting=homeRest||scheduledRest||Math.random()<.08;
+  const forageWindow=isFox?nightFactor>.48:isDeer?nightFactor<.72:isRabbit?twilight>.35:isSquirrel?nightFactor<.58:false;
+  animal.foraging=!animal.resting&&forageWindow&&Math.random()<(isFox?.28:isDeer?.72:isRabbit?.68:.76);
+  animal.routineClock=animal.resting?5+Math.random()*8:animal.foraging?3+Math.random()*6:5+Math.random()*9
+ }}
  const sleeping=animal.resting&&animal.scared<=0,feeding=animal.foraging&&animal.scared<=0;
  animal.foragePhase+=dt*(animal.kind==="deer"?.8:1.25);
  const pace=sleeping||feeding?0:animal.scared>0?animal.speed*2.4:nightFactor>.66&&animal.homeX!==undefined&&animal.kind!=="fox"?animal.speed*.62:animal.speed*.45;
  animal.group.scale.y=animal.baby&&animal.age<1?.58+.42*animal.age:(atHome&&nightFactor>.66?.92:1);
  if(!(animal.kind==="fox"&&prey&&preyDistance<11)){animal.group.position.x+=Math.sin(animal.angle)*pace*dt;animal.group.position.z+=Math.cos(animal.angle)*pace*dt}
- if(animal.group.userData.head){const dip=feeding?(.16+Math.sin(animal.foragePhase*3)*.045):sleeping?.09:0;animal.group.userData.head.rotation.x=THREE.MathUtils.lerp(animal.group.userData.head.rotation.x,-dip,Math.min(1,dt*4))}
+ if(animal.group.userData.head){const feedDepth=animal.kind==="deer"?.22:animal.kind==="rabbit"?.13:animal.kind==="squirrel"?.07:.11;const dip=feeding?(feedDepth+Math.sin(animal.foragePhase*3)*feedDepth*.28):sleeping?.09:0;animal.group.userData.head.rotation.x=THREE.MathUtils.lerp(animal.group.userData.head.rotation.x,-dip,Math.min(1,dt*4))}
  animal.group.rotation.y=animal.angle+Math.PI;animal.group.position.y=Math.abs(Math.sin(day*5+animal.phase))*(animal.scared>0?.045:feeding?.006:.018);if(animal.group.userData.tail)animal.group.userData.tail.rotation.x=-.9+Math.sin(day*7+animal.phase)*(.16+(feeding?.08:0));animal.group.position.x=THREE.MathUtils.clamp(animal.group.position.x,-192,192);animal.group.position.z=THREE.MathUtils.clamp(animal.group.position.z,-192,192)
 }
 for(const bird of birds){if(bird.caught)continue;bird.phase+=dt;bird.group.position.x+=Math.sin(bird.phase*.7)*dt*.6;bird.group.position.z+=Math.cos(bird.phase*.55)*dt*.55;bird.group.position.y=2.35+Math.sin(bird.phase*2)*.48;bird.group.rotation.z=Math.sin(bird.phase*8)*.18;const bd=Math.hypot(kitten.position.x-bird.group.position.x,kitten.position.z-bird.group.position.z);if(started&&moving&&!swimming&&kitten.position.y>.48&&bd<1.15&&Math.abs(kitten.position.y+1.05-bird.group.position.y)<1.45){bird.caught=true;scene.remove(bird.group);hunger=Math.min(100,hunger+16);awardXP(14,'Bird hunted');toast('Bird caught! +16 hunger');update()}}
