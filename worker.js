@@ -403,6 +403,7 @@ export default {async fetch(request,env){
       }
       return json({ok:true});
     }
+    if(path.startsWith("/games/jixxeo-metal-mayhem/"))return env.ASSETS.fetch(request);
     return bad("Not found.",404);
   }catch(error){return bad("Server error: "+String(error.message||error).slice(0,180),500);}
 }};
